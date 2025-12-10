@@ -1,2 +1,4 @@
 Elämä on kovaa kun on koodari :-/
-Azure devopsin testausta ja asennusta somasti 
+Azure devopsin testausta ja asennusta somasti.
+Työtä tehtävä nopeesti.
+Kaikki tämä sopusuhtaisesti.
