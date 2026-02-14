@@ -1,0 +1,29 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "Node.js rest apis with express & MySQL",
+  "keywords": [
+    "nodejs",
+    "express",
+    "mysql",
+    "rest",
+    "api"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://sav-rt-harj@dev.azure.com/sav-rt-harj/IoT-varastonhallinta/_git/IoT-varastonhallinta"
+  },
+  "license": "ISC",
+  "author": "timpsu",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "body-parser": "^2.2.2",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "mysql2": "^3.17.1"
+  }
+}
