@@ -1,8 +1,9 @@
 // Here in server root enter setup express code
-const express = require("express")
+const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
-const userRouter = require('./app/routes/user.routes')
+const userRouter = require('./app/routes/user.routes');
+const shelfRouter = require('./app/routes/shelf.routes');
 const app = express();
 
 var corsOptions = {
@@ -23,6 +24,7 @@ app.get("/", (req, res) => {
 });
 
 app.use('/api', userRouter)
+app.use('/api', shelfRouter)
 
 // set port, listen for requests
 const PORT = process.env.PORT || 8080;
