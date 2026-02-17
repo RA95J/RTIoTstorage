@@ -1,8 +1,9 @@
 // Here in server root enter setup express code
-const express = require("express")
+const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
-const userRouter = require('./app/routes/user.routes')
+const userRouter = require('./app/routes/user.routes');
+const productRouter = require('./app/routes/product.routes');
 const app = express();
 
 var corsOptions = {
@@ -23,6 +24,9 @@ app.get("/", (req, res) => {
 });
 
 app.use('/api', userRouter)
+//Tämä näkkyy mergessä Riku!!!
+//Use product routes
+app.use('/api', productRouter)
 
 // set port, listen for requests
 const PORT = process.env.PORT || 8080;
