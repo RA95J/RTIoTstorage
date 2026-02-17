@@ -5,7 +5,7 @@ const mysql = require('mysql2');
 const pool = mysql.createPool({
     host: "localhost",
     user: "root",
-    password: "Viltti!123",
+    password: "Ku1li4!",
     database: "iot_varasto",
     connectTimeout: 60000
 });

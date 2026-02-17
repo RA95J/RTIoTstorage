@@ -3,7 +3,11 @@ const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
 const userRouter = require('./app/routes/user.routes');
+
 const shelfRouter = require('./app/routes/shelf.routes');
+
+const productRouter = require('./app/routes/product.routes');
+
 const app = express();
 
 var corsOptions = {
@@ -24,7 +28,13 @@ app.get("/", (req, res) => {
 });
 
 app.use('/api', userRouter)
+
 app.use('/api', shelfRouter)
+
+//Tämä näkkyy mergessä Riku!!!
+//Use product routes
+app.use('/api', productRouter)
+
 
 // set port, listen for requests
 const PORT = process.env.PORT || 8080;
