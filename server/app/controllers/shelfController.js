@@ -10,8 +10,23 @@ const showAllShelves = async (request, response) => {
     }
 };
 
+const getShelfSpacesByLocation = async (req, res) => {
+    try {
+        const spaces = await ShelfModel.getShelfSpacesByLocation(req.params.location);
+
+        if (spaces.length === 0) {
+            return res.status(404).json({ error: "Shelf not found" });
+        }
+
+        res.json(spaces);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
 module.exports = {
-    showAllShelves
+    showAllShelves,
+    getShelfSpacesByLocation
 };
 
 

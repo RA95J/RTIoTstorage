@@ -9,7 +9,19 @@ const ShelfModel = {
         } catch (error) {
             throw error;
         }
-    }
+    },
+
+    getShelfSpacesByLocation: async (location) => {
+    const [rows] = await db.query(
+        'SELECT * FROM shelf WHERE location LIKE CONCAT("%", ?, "%")',
+        [location]
+    );
+
+
+    return rows; 
+}
+
+    
 
 };
 
