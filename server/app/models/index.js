@@ -7,7 +7,16 @@ const sequelize = new Sequelize(dbConfig.database, dbConfig.user, dbConfig.passw
     operatorAliases: false
 });
 
-module.exports = sequelize;
+const User = require('./userModel')(sequelize, Sequelize.DataTypes); // Pass sequelize instance to the model
+
+const db = {
+    User,
+    sequelize,
+    Sequelize
+
+};
+
+module.exports = db;
 
 // const db = {};
 

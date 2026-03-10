@@ -1,25 +1,32 @@
 // In your route files
-const express = require('express')
-const router = express.Router();
-const db = require('../config/db.config'); // This is the exported pool
+// const express = require('express')
+// const router = express.Router();
+// const db = require('../config/db.config'); // This is the exported pool
 
+
+// // // Display all users 
+// // router.get('/users', (request, response) => {
+// //     db.query('SELECT * FROM app_user', (error, result) => {
+// //         if (error) throw error;
+// //         response.send(result);
+// //     });
+// // }); 
 
 // // Display all users 
-// router.get('/users', (request, response) => {
-//     db.query('SELECT * FROM app_user', (error, result) => {
-//         if (error) throw error;
-//         response.send(result);
-//     });
-// }); 
+// router.get('/users', async (request, response) => {
+//     try {
+//         const [results, fields] = await db.query('SELECT * FROM app_user');
+//         response.send(results);
+//     } catch (error) {
+//         response.status(500).send({ error: 'Database error' });
+//     }
+// });
+// module.exports = router; // Export the router
 
-// Display all users 
-router.get('/users', async (request, response) => {
-    try {
-        const [results, fields] = await db.query('SELECT * FROM app_user');
-        response.send(results);
-    } catch (error) {
-        response.status(500).send({ error: 'Database error' });
-    }
-});
+const express = require('express');
+const {findAllUsers} = require('../controllers/userController');
+const router = express.Router();
 
-module.exports = router; // Export the router
+router.get('/users', findAllUsers);
+
+module.exports = router;

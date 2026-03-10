@@ -27,13 +27,13 @@ app.get("/", (req, res) => {
   res.json({ message: "Welcome to RTiotLabs application." });
 });
 
-app.use('/api', userRouter)
+app.use('/api', userRouter);
 
-app.use('/api', shelfRouter)
+app.use('/api', shelfRouter);
 
-//Tämä näkkyy mergessä Riku!!!
+
 //Use product routes
-app.use('/api', productRouter)
+app.use('/api', productRouter);
 
 
 // set port, listen for requests
