@@ -3,7 +3,7 @@ const dbConfig = require('../config/db.config');
 // import { Sequelize, DataTypes } from 'sequelize';
 // import loadUser from "./userModel.js";
 
-const {Sequelize} = require('sequelize');
+const {Sequelize, DataTypes} = require('sequelize');
 //const UserModel = require('../models/userModel.js')
 
 const sequelize = new Sequelize(dbConfig.database, dbConfig.user, dbConfig.password, {
@@ -11,7 +11,9 @@ const sequelize = new Sequelize(dbConfig.database, dbConfig.user, dbConfig.passw
     dialect: "mysql",
     operatorAliases: false
 });
-//  ---^
+//  operatorAliases: false---^
+
+module.exports = sequelize;
 //const User = require('./userModel')(sequelize, Sequelize.DataTypes); // Pass sequelize instance to the model
 
 // Load models
@@ -29,14 +31,14 @@ const sequelize = new Sequelize(dbConfig.database, dbConfig.user, dbConfig.passw
 
 //export {sequelize, models};
 
-const db = {};
+// const db = {};
 
-db.Sequelize = Sequelize;
-db.sequelize = sequelize;
+// db.Sequelize = Sequelize;
+// db.sequelize = sequelize;
 
-db.User = require("./userModel")(sequelize, Sequelize);
+// db.User = require("./userModel")(sequelize, DataTypes);
 
-module.exports = db;
+// module.exports = db;
 
 
 

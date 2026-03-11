@@ -22,19 +22,41 @@ app.use(bodyParser.json());
 // parse requests of content-type - application/x-www-form-urlencoded
 app.use(bodyParser.urlencoded({ extended: true }));
 
-const db = require("./app/models");
-db.sequelize.sync()
-  .then(()=>{
-    console.log("SYNCHED DB.");
-  })
-  .catch((error)=>{
-    console.log("FAILED TO SYNC DB: " + error.message);
-  });
+//const db = require("./app/models");
+
+// db.sequelize.sync()
+//   .then(()=>{
+//     console.log("SYNCHED DB.");
+//   })
+//   .catch((error)=>{
+//     console.log("FAILED TO SYNC DB: " + error.message);
+//   });
+
+
 
 // simple route
 app.get("/", (req, res) => {
   res.json({ message: "Welcome to RTiotLabs application." });
 });
+
+const sequelize = require('./app/models/index');
+const PORT = 8080;
+async function start() {
+  try {
+    await sequelize.authenticate();
+    console.log("DB yhteys OK");
+
+    await sequelize.sync();
+
+    app.listen(PORT, () => {
+      console.log(`Server käynnissä portissa ${PORT}`);
+    });
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+start();
 
 app.use('/api', userRouter);
 
@@ -48,10 +70,10 @@ app.use('/api', productRouter);
 
 
 // set port, listen for requests
-const PORT = process.env.PORT || 8080;
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}.`);
-});
+// const PORT = process.env.PORT || 8080;
+// app.listen(PORT, () => {
+//   console.log(`Server is running on port ${PORT}.`);
+// });
 
 
   

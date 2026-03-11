@@ -44,7 +44,8 @@
     //     //Other model options go here
     // },
 
-const { Model, DataTypes } = require('sequelize');
+const { Model, DataTypes} = require('sequelize');
+const sequelize = require('./index');
 
 class User extends Model {}
 
@@ -63,7 +64,7 @@ User.init({
         allowNull: false,
         unique: true,
     },
-    passwordHash:{
+    password_hash:{
         type: DataTypes.STRING,
         allowNull: false,
     },
@@ -74,7 +75,9 @@ User.init({
     },
 }, {
     sequelize, // your Sequelize instance
-    modelName: 'User', // model name in the database
+    modelName: 'User', 
+    tableName: 'app_user',
+    timestamps: false,
 });
 
 module.exports = User;
