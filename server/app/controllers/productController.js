@@ -11,15 +11,15 @@
 //     }
 // };
 
-const showOneProduct = async (req, res) => {
-    try {
-        //const name = req.params.name;
-        const oneProduct = await ProductModel.geProductByName(req.params.name);
-        res.status(201).json(oneProduct);
-    }catch (error) {
-        res.status(500).json({ error: error.message});       
-    }
-}
+// const showOneProduct = async (req, res) => {
+//     try {
+//         //const name = req.params.name;
+//         const oneProduct = await ProductModel.geProductByName(req.params.name);
+//         res.status(201).json(oneProduct);
+//     }catch (error) {
+//         res.status(500).json({ error: error.message});       
+//     }
+// }
 
 // module.exports = {
 //     showAllProducts,
