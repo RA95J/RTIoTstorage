@@ -3,8 +3,11 @@
 // const db = require("../models/userModel");
 // const User = db.User;
 //const Op = db.Sequelize.Op;
+
 // --v tarviiko tätä??? 
-// const sequelize = require('../models/index');
+
+const sequelize = require('../models/index');
+
 //const defineUserModel = require('../models/userModel');
 
 //const User = new defineUserModel(sequelize);

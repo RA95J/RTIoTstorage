@@ -1,15 +1,15 @@
 // Conttroller for product model
 
-const ProductModel = require('../models/productModel');
+// const ProductModel = require('../models/productModel');
 
-const showAllProducts = async (req, res) => {
-    try {
-        const product = await ProductModel.getAllProducts(req.body);
-        res.status(201).json(product);
-    } catch (error) {
-        res.status(500).json({ error: error.message});
-    }
-};
+// const showAllProducts = async (req, res) => {
+//     try {
+//         const product = await ProductModel.getAllProducts(req.body);
+//         res.status(201).json(product);
+//     } catch (error) {
+//         res.status(500).json({ error: error.message});
+//     }
+// };
 
 const showOneProduct = async (req, res) => {
     try {
@@ -21,8 +21,8 @@ const showOneProduct = async (req, res) => {
     }
 }
 
-module.exports = {
-    showAllProducts,
-    showOneProduct
-};
+// module.exports = {
+//     showAllProducts,
+//     showOneProduct
+// };
 
