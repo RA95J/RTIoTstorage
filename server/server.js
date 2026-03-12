@@ -44,12 +44,12 @@ const PORT = 8080;
 async function start() {
   try {
     await sequelize.authenticate();
-    console.log("DB yhteys OK");
+    console.log("DB connection OK");
 
     await sequelize.sync();
 
     app.listen(PORT, () => {
-      console.log(`Server käynnissä portissa ${PORT}`);
+      console.log(`Server running on port: ${PORT}`);
     });
   } catch (err) {
     console.error(err);
