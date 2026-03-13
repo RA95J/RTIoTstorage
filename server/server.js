@@ -74,8 +74,12 @@ const cors = require("cors");
 const userRouter = require('./app/routes/user.routes');
 const shelfRouter = require('./app/routes/shelf.routes');
 const productRouter = require('./app/routes/product.routes');
+
 const sequelize = require('./app/models/index');
 require('dotenv').config();
+
+
+const categoryRouter = require('./app/routes/category.routes');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -99,6 +103,7 @@ app.get("/", (req, res) => {
 app.use('/api', userRouter);
 app.use('/api', shelfRouter);
 app.use('/api', productRouter);
+app.use('/api', categoryRouter);
 
 async function start() {
   try {
