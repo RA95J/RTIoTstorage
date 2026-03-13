@@ -1,4 +1,4 @@
-// Conttroller for product model
+// Controller for product model
 
 const ProductModel = require('../models/productModel');
 

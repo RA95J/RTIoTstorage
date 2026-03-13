@@ -7,7 +7,7 @@ const userRouter = require('./app/routes/user.routes');
 const shelfRouter = require('./app/routes/shelf.routes');
 
 const productRouter = require('./app/routes/product.routes');
-
+const categoryRouter = require('./app/routes/category.routes');
 const app = express();
 
 var corsOptions = {
@@ -35,7 +35,7 @@ app.use('/api', shelfRouter)
 //Use product routes
 app.use('/api', productRouter)
 
-
+app.use('/api', categoryRouter)
 // set port, listen for requests
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {
