@@ -2,16 +2,46 @@
 import { ref, computed, onMounted } from 'vue'
 
 const products = ref([])
-const search = ref('')
+const categories = ref([])
+const selectedCategory = ref('')
 
 onMounted(async () => {
-  const res = await fetch('api/products')
-  products.value = await res.json()
+  const productRes = await fetch('api/products')
+  products.value = await productRes.json()
+
+  const categoryRes = await fetch('api/categories')
+  categories.value = await categoryRes.json()
 })
 
+const categoryOptions = computed(() => {
+  const parents = categories.value.filter(category => category.parent_id === null)
+  const result = []
+
+  parents.forEach(parent => {
+    result.push(parent)
+
+    const children = categories.value.filter(
+      category => category.parent_id === parent.id
+    )
+
+    children.forEach(child => {
+      result.push({
+        ...child,
+        displayName: `— ${child.name}`
+      })
+    })
+  })
+
+  return result
+  })
+
 const filteredProducts = computed(() => {
-  return products.value.filter(product =>
-    product.name.toLowerCase().includes(search.value.toLowerCase())
+  if (!selectedCategory.value) {
+    return products.value
+  }
+
+  return products.value.filter(
+    product => product.category_id === Number(selectedCategory.value)
   )
 })
 
@@ -21,17 +51,25 @@ const filteredProducts = computed(() => {
   <section>
     <h1>Products</h1>
 
-    <input v-model="search" type="text" placeholder="Search product" />
-
-    <button>Search</button>
+    <select v-model="selectedCategory">
+      <option value="">All categories</option>
+      <option
+        v-for="category in categoryOptions"
+        :key="category.id"
+        :value="category.id"
+      >
+        {{ category.displayName || category.name }}
+      </option>
+    </select>
 
     <ul>
       <li v-for="product in filteredProducts" :key="product.id">
-        {{ product.id }}{{ product.name }} {{ product.part_number }} {{ product.hyperlink }} {{ product.manufacturer }} {{ product.category_id }}
+        {{ product.id }} {{ product.name }} {{ product.part_number }} {{ product.hyperlink }} {{ product.manufacturer }} {{ product.category_id }}
       </li>
     </ul>
   </section>
 </template>
+
 
 <style scoped>
 h1 {
