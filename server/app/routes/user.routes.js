@@ -24,9 +24,11 @@
 // module.exports = router; // Export the router
 
 const express = require('express');
-const {findAllUsers} = require('../repositories/userRepository');
+const {findAllUsers, findUsersLoans} = require('../repositories/userRepository');
 const router = express.Router();
 
 router.get('/users', findAllUsers);
+
+router.get("/users/:userId", findUsersLoans);
 
 module.exports = router;

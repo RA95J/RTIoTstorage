@@ -47,6 +47,7 @@
 const { Model, DataTypes} = require('sequelize');
 const sequelize = require('./index');
 
+
 class User extends Model {}
 
 User.init({
@@ -79,6 +80,8 @@ User.init({
     tableName: 'app_user',
     timestamps: false,
 });
+
+//User.hasMany(Loan, {foreignKey: 'user_id'});
 
 module.exports = User;
 

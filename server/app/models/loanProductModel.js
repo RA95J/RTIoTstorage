@@ -1,0 +1,1 @@
+// make intermediate table model here for loan product
