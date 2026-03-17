@@ -6,10 +6,10 @@ const categories = ref([])
 const selectedCategory = ref('')
 
 onMounted(async () => {
-  const productRes = await fetch('api/products')
+  const productRes = await fetch('/api/products')
   products.value = await productRes.json()
 
-  const categoryRes = await fetch('api/categories')
+  const categoryRes = await fetch('/api/categories')
   categories.value = await categoryRes.json()
 })
 
@@ -63,9 +63,13 @@ const filteredProducts = computed(() => {
     </select>
 
     <ul>
-      <li v-for="product in filteredProducts" :key="product.id">
-        {{ product.id }} {{ product.name }} {{ product.part_number }} {{ product.hyperlink }} {{ product.manufacturer }} {{ product.category_id }}
+      <ul>
+        <li v-for="product in filteredProducts" :key="product.id">
+          {{ product.id }} {{ product.name }} {{ product.part_number }}
+          {{ product.hyperlink }} {{ product.manufacturer }}
+          {{ product.category_id }}
       </li>
+    </ul>
     </ul>
   </section>
 </template>

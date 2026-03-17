@@ -1,28 +1,29 @@
-const db = require('../config/db.config'); // This is the exported pool
+const { Model, DataTypes} = require('sequelize');
+const sequelize = require('./index');
 
-// Display all shelves
-const ShelfModel = {
-    getAllShelves: async () => {
-        try {
-            const [rows] = await db.query('SELECT * FROM shelf');
-            return rows;
-        } catch (error) {
-            throw error;
-        }
+class Shelf extends Model {}
+
+Shelf.init({
+    id: {
+        type: DataTypes.INTEGER,
+        primaryKey: true,
+        autoIncrement: true,
+    },
+    location: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+    },
+    shelf_space: {
+        type: DataTypes.STRING(64),
+        allowNull: false,
     },
 
-    getShelfSpacesByLocation: async (location) => {
-    const [rows] = await db.query(
-        'SELECT * FROM shelf WHERE location LIKE CONCAT("%", ?, "%")',
-        [location]
-    );
+}, {
+    sequelize, // your Sequelize instance
+    modelName: 'Shelf', 
+    tableName: 'shelf',
+    timestamps: false,
+});
 
 
-    return rows; 
-}
-
-    
-
-};
-
-module.exports = ShelfModel;
+module.exports = Shelf;

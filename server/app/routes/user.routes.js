@@ -27,6 +27,6 @@ const express = require('express');
 const {findAllUsers} = require('../repositories/userRepository');
 const router = express.Router();
 
-router.get('/users', findAllUsers);
+router.get('/', findAllUsers);
 
 module.exports = router;
