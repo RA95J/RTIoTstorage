@@ -27,7 +27,7 @@ const express = require('express');
 const {findAllUsers, findUsersLoans} = require('../repositories/userRepository');
 const router = express.Router();
 
-router.get('/users', findAllUsers);
+router.get('/', findAllUsers);
 
 router.get("/users/:userId", findUsersLoans);
 

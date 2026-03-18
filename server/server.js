@@ -71,15 +71,23 @@
 const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
+
+
 const userRouter = require('./app/routes/user.routes');
+
 const shelfRouter = require('./app/routes/shelf.routes');
 const productRouter = require('./app/routes/product.routes');
-
-const sequelize = require('./app/models/index');
-require('dotenv').config();
-
+const shelfProductRouter = require('./app/routes/shelfProduct.routes');
 
 const categoryRouter = require('./app/routes/category.routes');
+
+
+const sequelize = require('./app/models/index');
+
+require('./app/models/associations'); // Ensure associations are set up
+
+require('dotenv').config();
+
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -100,10 +108,13 @@ app.get("/", (req, res) => {
 });
 
 // Router setup
-app.use('/api', userRouter);
-app.use('/api', shelfRouter);
-app.use('/api', productRouter);
-app.use('/api', categoryRouter);
+app.use('/api/users', userRouter);
+
+app.use('/api/shelves', shelfRouter);
+app.use('/api/products', productRouter);  // Nää apit pitää kuitenki olla,
+app.use('/shelfproducts', shelfProductRouter);// Koska muuten osuu frontendin reittiin eikä,
+
+app.use('/api/categories', categoryRouter);// backendin API:in
 
 async function start() {
   try {

@@ -1,13 +1,74 @@
-// Routes to select, search, update, add, delete products
 const express = require('express');
-//const { showAllProducts, showOneProduct } = require('../controllers/productController');
-const { findAllProducts, findProductsByName} = require('../repositories/productRepository');
 const router = express.Router();
+const ProductRepository = require('../repositories/productRepository');
 
-// Define routes
+router.get('/', async (req, res) => {
+    try {
+        const products = await ProductRepository.getAll();
+        res.json(products);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
 
-// router.get('/products', showAllProducts);
-router.get('/products', findAllProducts);
-router.get('/products/:name', findProductsByName);
+router.get('/search/:name', async (req, res) => {
+    try {
+        const products = await ProductRepository.searchByName(req.params.name);
+        res.json(products);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.get('/:id', async (req, res) => {
+    try {
+        const product = await ProductRepository.getById(req.params.id);
+        if (!product) {
+            return res.status(404).json({ error: 'Tuotetta ei löytynyt' });
+        }
+        res.json(product);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.get('/:id/shelves', async (req, res) => {
+    try {
+        const product = await ProductRepository.getWithShelves(req.params.id);
+        if (!product) {
+            return res.status(404).json({ error: 'Tuotetta ei löytynyt' });
+        }
+        res.json(product);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.post('/', async (req, res) => {
+    try {
+        const product = await ProductRepository.create(req.body);
+        res.status(201).json(product);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.put('/:id', async (req, res) => {
+    try {
+        const product = await ProductRepository.update(req.params.id, req.body);
+        res.json(product);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.delete('/:id', async (req, res) => {
+    try {
+        const deleted = await ProductRepository.delete(req.params.id);
+        res.json({ deleted });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
 
 module.exports = router;
