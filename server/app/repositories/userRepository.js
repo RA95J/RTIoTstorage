@@ -28,7 +28,7 @@ exports.findUsersLoans = async (req, res) => {
    try{
       const userId = req.params.userId;
       const loans = await Loan.findAll({
-         where: {userId: userId},
+         where: {user_id: userId},
          attributes: ['id','started_at', 'ended_at'],
          include: [{
             model: User,

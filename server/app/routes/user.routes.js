@@ -29,6 +29,6 @@ const router = express.Router();
 
 router.get('/', findAllUsers);
 
-router.get("/users/:userId", findUsersLoans);
+router.get("/:userId", findUsersLoans);
 
 module.exports = router;

@@ -34,9 +34,7 @@ Loan.init({
 });
 
 
-Loan.belongsTo(User, {foreignKey: 'user_id'});
 
-console.log("LOAN: "+ Loan);
 
 module.exports = Loan;
 

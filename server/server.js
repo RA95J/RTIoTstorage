@@ -78,6 +78,7 @@ const userRouter = require('./app/routes/user.routes');
 const shelfRouter = require('./app/routes/shelf.routes');
 const productRouter = require('./app/routes/product.routes');
 const shelfProductRouter = require('./app/routes/shelfProduct.routes');
+//const userRouter = require('./app/routes/user.routes');
 
 const categoryRouter = require('./app/routes/category.routes');
 
@@ -115,6 +116,7 @@ app.use('/api/products', productRouter);  // Nää apit pitää kuitenki olla,
 app.use('/shelfproducts', shelfProductRouter);// Koska muuten osuu frontendin reittiin eikä,
 
 app.use('/api/categories', categoryRouter);// backendin API:in
+//app.use('/api', userRouter);
 
 async function start() {
   try {
