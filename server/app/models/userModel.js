@@ -81,9 +81,9 @@ User.init({
     timestamps: false,
 });
 
-User.hasMany(Loan, {foreignKey: 'user_id'});
+//User.hasMany(Loan, {foreignKey: 'user_id'});
 
-console.log("USER: " + User);
+//console.log("USER: " + User);
 
 module.exports = User;
 

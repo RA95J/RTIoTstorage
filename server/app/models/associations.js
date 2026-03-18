@@ -1,7 +1,9 @@
-const Product = require('./ProductModel');
+const Product = require('./productModel');
 const Shelf = require('./shelfModel');
 const ShelfProduct = require('./shelfProductModel');
 const Category = require('./categoryModel');
+const User = require('./userModel');
+const Loan = require('./loanModel');
 
 
 //yksi liitostaulun rivi kuuluu yhdelle tuotteelle
@@ -19,6 +21,18 @@ Product.hasMany(ShelfProduct, {
 //yhdellä hyllyllä voi olla monta liitostaulun riviä
 Shelf.hasMany(ShelfProduct, {
     foreignKey: 'shelf_id'
+});
+
+//Yhdellä käyttäjällä on monta lainaa
+
+User.hasMany(Loan, {
+    foreignKey: 'user_id'
+});
+
+// Lainalla on vain yksi käyttäjä
+
+Loan.belongsTo(User, {
+    foreignKey: 'user_id'
 });
 
 
@@ -69,5 +83,7 @@ module.exports = {
     Product,
     Shelf,
     ShelfProduct,
-    Category
+    Category,
+    User,
+    Loan 
 };
