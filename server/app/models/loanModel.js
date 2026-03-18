@@ -2,7 +2,7 @@
 
 const { Model, DataTypes} = require('sequelize');
 const sequelize = require('./index');
-
+const User = require('./userModel');
 
 
 class Loan extends Model {}
@@ -34,7 +34,9 @@ Loan.init({
 });
 
 
-//Loan.belongsTo(User, {foreignKey: 'user_id'});
+Loan.belongsTo(User, {foreignKey: 'user_id'});
+
+console.log("LOAN: "+ Loan);
 
 module.exports = Loan;
 

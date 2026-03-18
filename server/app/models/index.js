@@ -4,8 +4,8 @@ const dbConfig = require('../config/db.config');
 // import loadUser from "./userModel.js";
 
 const {Sequelize, DataTypes} = require('sequelize');
-const User = require('./userModel');
-const Loan = require('./loanModel');
+// const User = require('./userModel');
+// const Loan = require('./loanModel');
 //const UserModel = require('../models/userModel.js')
 
 const sequelize = new Sequelize(dbConfig.database, dbConfig.user, dbConfig.password, {
@@ -23,8 +23,8 @@ const sequelize = new Sequelize(dbConfig.database, dbConfig.user, dbConfig.passw
 });
 //  operatorAliases: false---^
 
-Loan.belongsTo(User, {foreignKey: 'user_id'});
-User.hasMany(Loan, {foreignKey: 'user_id'});
+// Loan.belongsTo(User, {foreignKey: 'user_id'});
+// User.hasMany(Loan, {foreignKey: 'user_id'});
 
 module.exports = sequelize;
 //const User = require('./userModel')(sequelize, Sequelize.DataTypes); // Pass sequelize instance to the model
