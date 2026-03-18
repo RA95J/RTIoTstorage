@@ -22,7 +22,6 @@
 .navbar-inner {
   width: 100%;
   padding: 18px 24px;
-  display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 24px;
