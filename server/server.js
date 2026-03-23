@@ -78,10 +78,10 @@ const userRouter = require('./app/routes/user.routes');
 const shelfRouter = require('./app/routes/shelf.routes');
 const productRouter = require('./app/routes/product.routes');
 const shelfProductRouter = require('./app/routes/shelfProduct.routes');
-//const userRouter = require('./app/routes/user.routes');
+
 
 const categoryRouter = require('./app/routes/category.routes');
-
+const loanRouter = require('./app/routes/loan.routes');
 
 const sequelize = require('./app/models/index');
 
@@ -117,6 +117,9 @@ app.use('/shelfproducts', shelfProductRouter);// Koska muuten osuu frontendin re
 
 app.use('/api/categories', categoryRouter);// backendin API:in
 //app.use('/api', userRouter);
+//Loan routes kokeilu:
+app.use('/api/loan', loanRouter);
+
 
 async function start() {
   try {
