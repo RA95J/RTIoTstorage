@@ -3,6 +3,7 @@ import Users from '../views/UsersView.vue'
 import Products from '../views/ProductsView.vue'
 import Loans from '../views/LoansView.vue'
 import Shelves from '../views/ShelvesView.vue'
+import ManageProductsView from '../views/ManageProductsView.vue'
 
 const routes = [
   {
@@ -20,6 +21,10 @@ const routes = [
   {
     path: '/shelves',
     component: Shelves
+  },
+  {
+    path: '/manage-products',
+    component: ManageProductsView
   }
 ]
 

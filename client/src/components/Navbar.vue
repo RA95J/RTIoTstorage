@@ -1,3 +1,7 @@
+<script setup lang="js">
+
+</script>
+
 <template>
   <nav class="navbar">
     <div class="navbar-inner">
@@ -8,6 +12,8 @@
         <router-link to="/products">Products</router-link>
         <router-link to="/loans">Loans</router-link>
         <router-link to="/shelves">Shelves</router-link>
+        <router-link to="/manage-products">Manage Products</router-link>
+        <router-link to="/history">History</router-link>
       </div>
     </div>
   </nav>
