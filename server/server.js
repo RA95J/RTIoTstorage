@@ -83,6 +83,8 @@ const shelfProductRouter = require('./app/routes/shelfProduct.routes');
 const categoryRouter = require('./app/routes/category.routes');
 const loanRouter = require('./app/routes/loan.routes');
 
+const loanProductRouter = require('./app/routes/loanProduct.routes');
+
 const sequelize = require('./app/models/index');
 
 require('./app/models/associations'); // Ensure associations are set up
@@ -119,7 +121,8 @@ app.use('/api/categories', categoryRouter);// backendin API:in
 //app.use('/api', userRouter);
 //Loan routes kokeilu:
 app.use('/api/loan', loanRouter);
-
+// loanproduct kokeilu:
+app.use('/api/loanproduct', loanProductRouter);
 
 async function start() {
   try {
