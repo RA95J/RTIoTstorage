@@ -5,6 +5,8 @@ const products = ref([])
 const categories = ref([])
 const selectedCategory = ref('')
 const searchText = ref('')
+const cart = ref([])
+const showCart = ref(false)
 
 // tree-routen palauttamat category id:t
 const categoryTreeIds = ref([])
@@ -115,6 +117,38 @@ const getCategoryName = (categoryId) => {
   const category = categories.value.find(cat => cat.id === categoryId)
   return category ? category.name : '-'
 }
+
+
+// const updateCartDisplay = () => {
+//   const cartItems = document.getElementById('cart-items');
+//   cartItems.innerHTML = ""; // Tyhjennetään nykyiset kärryn tiedot
+//   this.cart.forEach(item => {
+//     cartItems.innerHTML += `<li>Tuote ID: ${item.product_id}, Määrä: ${item.quantity}</li>`;
+//   });
+// }
+
+//   // Vaihda lainakärryn näkyvyys
+// const toggleCart = () =>{
+//   const loanCart = document.getElementById('loan-cart');
+//   const isVisible = loanCart.style.display === 'block'; // Tarkista näkyvyys
+//   loanCart.style.display = isVisible ? 'none' : 'block'; // Muuta näkyvyyttä
+//   document.getElementById('toggle-cart').innerText = isVisible ? 'Näytä lainakärry' : 'Piilota lainakärry'; // Päivitä napin teksti
+// }
+
+const addToCart = (product) =>{
+  cart.value.push({
+    product_id: product.id,
+    name: product.name,
+    quantity: 1
+  })
+}
+
+
+const toggleCart = () => {
+  showCart.value = !showCart.value
+}
+
+
 </script>
 
 <template>
@@ -122,6 +156,9 @@ const getCategoryName = (categoryId) => {
     <div class="page-header">
       <h1>Products</h1>
     </div>
+
+
+
 
     <div class="filters">
       <div class="filter-group">
@@ -164,6 +201,7 @@ const getCategoryName = (categoryId) => {
             <th>Hyperlink</th>
             <th>Category</th>
             <th>Varastossa</th>
+            <th>Add to Cart</th>
           </tr>
         </thead>
         <tbody>
@@ -189,6 +227,11 @@ const getCategoryName = (categoryId) => {
                 {{ product.stock_quantity ?? 0 }}
               </span>
             </td>
+            <td>
+              <button @click="addToCart(product)">             
+                Add
+              </button>
+            </td>
           </tr>
 
           <tr v-if="filteredProducts.length === 0">
@@ -199,6 +242,21 @@ const getCategoryName = (categoryId) => {
         </tbody>
       </table>
     </div>
+
+  <div>
+    <button class="toggle-cart" @click="toggleCart">Show Loancart</button>
+
+    <div class="loan-cart" v-if="showCart">
+        <h2>Loancart</h2>
+        <ul>
+          <li v-for="product in cart" :key="product.product_id">
+            ID: {{ product.product_id}} Product Name: {{ product.name}}, Amount: {{ product.quantity }}
+          </li>
+        </ul>
+        <button id="submit-loan">Start Loaning</button>
+    </div>
+  </div>
+
   </section>
 </template>
 
@@ -329,5 +387,30 @@ textarea {
   color: #777;
   padding: 24px;
 }
+
+/* Lisää tyylit lainakärrylle */
+.loan-cart {
+    position: fixed; /* Kiinnitetään oikeaan laitaan */
+    right: 0;
+    top: 20%;
+    width: 300px;
+    background: #f9f9f9;
+    border: 1px solid #ccc;
+    padding: 15px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.toggle-cart {
+    position: fixed;
+    right: 320px; /* Lainakärryn leveyden mukaan */
+    top: 20%;
+    cursor: pointer;
+    padding: 10px;
+    background-color: #007BFF;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+
 
 </style>
