@@ -1,29 +1,57 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 
 const products = ref([])
 const categories = ref([])
 const selectedCategory = ref('')
 const searchText = ref('')
 
-const showLoanModal = ref(false)
-const selectedProduct = ref(null)
-const loanPurpose = ref('')
-const loanAmount = ref(1)
+// tree-routen palauttamat category id:t
+const categoryTreeIds = ref([])
 
-const loanCart = ref([])
-
+//Tässä haetaan tuotteet ja kategoriat backendistä kun komponentti latautuu
 onMounted(async () => {
-  const storedCart = localStorage.getItem('loanCart')
-  if (storedCart) {
-    loanCart.value = JSON.parse(storedCart)
-  }
-
   const productRes = await fetch('/api/products')
   products.value = await productRes.json()
 
   const categoryRes = await fetch('/api/categories')
   categories.value = await categoryRes.json()
+})
+
+// käyttää backendin /api/categories/:id/tree routea
+const loadCategoryTree = async (categoryId) => {
+  if (!categoryId) {
+    categoryTreeIds.value = []
+    return
+  }
+
+  const res = await fetch(`/api/categories/${categoryId}/tree`)
+  const data = await res.json()
+
+  if (!res.ok) {
+    console.error(data.error || 'Kategoriapuun haku epäonnistui')
+    categoryTreeIds.value = []
+    return
+  }
+
+  // kerätään valittu kategoria + kaikki lapset rekursiivisesti
+  const ids = []
+
+  const collectIds = (node) => {
+    ids.push(Number(node.id))
+
+    if (node.Children && Array.isArray(node.Children)) {
+      node.Children.forEach(child => collectIds(child))
+    }
+  }
+
+  collectIds(data)
+  categoryTreeIds.value = ids
+}
+
+// aina kun valittu kategoria vaihtuu, haetaan sen tree backendistä
+watch(selectedCategory, async (newValue) => {
+  await loadCategoryTree(newValue)
 })
 
 const categoryOptions = computed(() => {
@@ -43,7 +71,7 @@ const categoryOptions = computed(() => {
     children.forEach(child => {
       result.push({
         ...child,
-        displayName: `— ${child.name}`
+        displayName: `- ${child.name}`
       })
     })
   })
@@ -54,9 +82,10 @@ const categoryOptions = computed(() => {
 const filteredProducts = computed(() => {
   let result = products.value
 
+  // käyttää tree-routen palauttamia id:itä
   if (selectedCategory.value) {
-    result = result.filter(
-      product => product.category_id === Number(selectedCategory.value)
+    result = result.filter(product =>
+      categoryTreeIds.value.includes(Number(product.category_id))
     )
   }
 
@@ -86,77 +115,12 @@ const getCategoryName = (categoryId) => {
   const category = categories.value.find(cat => cat.id === categoryId)
   return category ? category.name : '-'
 }
-
-const openLoanModal = (product) => {
-  selectedProduct.value = product
-  loanPurpose.value = ''
-  loanAmount.value = 1
-  showLoanModal.value = true
-}
-
-const closeLoanModal = () => {
-  showLoanModal.value = false
-  selectedProduct.value = null
-  loanPurpose.value = ''
-  loanAmount.value = 1
-}
-
-const addToLoanCart = () => {
-  if (!selectedProduct.value) return
-
-  const available = Number(selectedProduct.value.stock_quantity ?? 0)
-  const amount = Number(loanAmount.value)
-
-  if (!loanPurpose.value.trim()) {
-    alert('Kirjoita lainan asia.')
-    return
-  }
-
-  if (amount < 1) {
-    alert('Lainamäärän pitää olla vähintään 1.')
-    return
-  }
-
-  if (amount > available) {
-    alert('Ei tarpeeksi tuotteita varastossa.')
-    return
-  }
-
-  const existingIndex = loanCart.value.findIndex(
-    item => item.product_id === selectedProduct.value.id
-  )
-
-  const cartItem = {
-    product_id: selectedProduct.value.id,
-    name: selectedProduct.value.name,
-    part_number: selectedProduct.value.part_number,
-    manufacturer: selectedProduct.value.manufacturer,
-    purpose: loanPurpose.value,
-    quantity: amount
-  }
-
-  if (existingIndex !== -1) {
-    loanCart.value[existingIndex] = cartItem
-  } else {
-    loanCart.value.push(cartItem)
-  }
-
-  localStorage.setItem('loanCart', JSON.stringify(loanCart.value))
-  closeLoanModal()
-}
-
-const cartCount = computed(() => {
-  return loanCart.value.reduce((sum, item) => sum + Number(item.quantity), 0)
-})
 </script>
 
 <template>
   <section class="products-page">
     <div class="page-header">
       <h1>Products</h1>
-      <div class="cart-badge">
-        Lainakorissa: {{ cartCount }}
-      </div>
     </div>
 
     <div class="filters">
@@ -200,7 +164,6 @@ const cartCount = computed(() => {
             <th>Hyperlink</th>
             <th>Category</th>
             <th>Varastossa</th>
-            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -226,66 +189,15 @@ const cartCount = computed(() => {
                 {{ product.stock_quantity ?? 0 }}
               </span>
             </td>
-            <td>
-              <button
-                class="loan-btn"
-                @click="openLoanModal(product)"
-                :disabled="Number(product.stock_quantity ?? 0) < 1"
-              >
-                Cart
-              </button>
-            </td>
           </tr>
 
           <tr v-if="filteredProducts.length === 0">
-            <td colspan="9" class="empty-state">
+            <td colspan="7" class="empty-state">
               No products found.
             </td>
           </tr>
         </tbody>
       </table>
-    </div>
-
-    <div v-if="showLoanModal" class="modal-overlay" @click="closeLoanModal">
-      <div class="modal-card" @click.stop>
-        <h2>Lainakoriin</h2>
-
-        <div v-if="selectedProduct" class="modal-product-info">
-          <p><strong>Tuote:</strong> {{ selectedProduct.name }}</p>
-          <p><strong>Osanumero:</strong> {{ selectedProduct.part_number }}</p>
-          <p><strong>Varastossa:</strong> {{ selectedProduct.stock_quantity ?? 0 }}</p>
-        </div>
-
-        <div class="modal-field">
-          <label for="loanAmount">Määrä</label>
-          <input
-            id="loanAmount"
-            v-model.number="loanAmount"
-            type="number"
-            min="1"
-            :max="selectedProduct?.stock_quantity ?? 1"
-          />
-        </div>
-
-        <div class="modal-field">
-          <label for="loanPurpose">Lainan asia</label>
-          <textarea
-            id="loanPurpose"
-            v-model="loanPurpose"
-            rows="4"
-            placeholder="Kirjoita tähän mihin laina liittyy..."
-          />
-        </div>
-
-        <div class="modal-actions">
-          <button class="secondary-btn" @click="closeLoanModal">
-            Peruuta
-          </button>
-          <button class="primary-btn" @click="addToLoanCart">
-            Lisää lainakoriin
-          </button>
-        </div>
-      </div>
     </div>
   </section>
 </template>
@@ -309,15 +221,6 @@ const cartCount = computed(() => {
 h1 {
   margin: 0;
   font-size: 2rem;
-}
-
-.cart-badge {
-  background: #eef6ff;
-  color: #185ea8;
-  border: 1px solid #cfe4ff;
-  border-radius: 999px;
-  padding: 8px 14px;
-  font-weight: 600;
 }
 
 .filters {
@@ -420,31 +323,6 @@ textarea {
   color: #b42318;
 }
 
-.loan-btn,
-.primary-btn,
-.secondary-btn {
-  border: none;
-  border-radius: 8px;
-  padding: 9px 14px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.loan-btn,
-.primary-btn {
-  background: #1976d2;
-  color: #fff;
-}
-
-.loan-btn:disabled {
-  background: #b0bec5;
-  cursor: not-allowed;
-}
-
-.secondary-btn {
-  background: #eceff1;
-  color: #37474f;
-}
 
 .empty-state {
   text-align: center;
@@ -452,49 +330,4 @@ textarea {
   padding: 24px;
 }
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 520px;
-  background: #fff;
-  border-radius: 14px;
-  padding: 22px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
-}
-
-.modal-card h2 {
-  margin-top: 0;
-  margin-bottom: 16px;
-}
-
-.modal-product-info {
-  background: #f8fafc;
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin-bottom: 16px;
-}
-
-.modal-product-info p {
-  margin: 6px 0;
-}
-
-.modal-field {
-  margin-bottom: 14px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 18px;
-}
 </style>
