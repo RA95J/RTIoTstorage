@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
+import axios from 'axios';
 
 const products = ref([])
 const categories = ref([])
@@ -113,27 +114,56 @@ const filteredProducts = computed(() => {
   return result
 })
 
+const makeLoan = async () => {
+  try {
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + 30);
+     const loanData = {
+      ended: endDate.toISOString(),
+      userId: 2,
+      note: 'TEST Loan from user 2',
+     };
+
+
+    // POST-pyyntö lainan luomiseksi
+    const loanResponse = await axios.post('/api/loan', loanData);
+    const loanId = loanResponse.data.loan.id; // Oletetaan, että API palauttaa lainan ID:n
+
+
+    // Lisätään jokainen kärryssä oleva tuote lainatuotteisiin
+    for (const item of cart.value) {
+      const loanProductData = {
+        loanId: loanId,
+        productId: item.product_id,
+        quantity: item.quantity,
+      };
+
+      // POST-pyyntö lainatuotteen lisäämiseksi
+      await axios.post('/api/loanproduct', loanProductData);
+      
+      // Päivitä tuotteen hyllymäärä tässä tarvittaessa
+      await axios.put('/api/shelfproducts', {
+        productId: item.product_id,
+        shelfId: 1, // Oletetaan, että hylly_id on 1
+        quantity: -item.quantity, // Vähennetään hyllymäärää
+      });
+
+    }
+
+    // Tyhjennetään kärry lainan jälkeen !!
+    cart.value = [];
+    alert('Laina luotu onnistuneesti!');
+  }catch(error){
+    console.log('VIRHE lainan luomisen aikana: ', error);
+    alert('Lainan luominen epäonnistui. Tarkista konsoli virheilmoituksista: ' + error);
+  }
+}
+
 const getCategoryName = (categoryId) => {
   const category = categories.value.find(cat => cat.id === categoryId)
   return category ? category.name : '-'
 }
 
-
-// const updateCartDisplay = () => {
-//   const cartItems = document.getElementById('cart-items');
-//   cartItems.innerHTML = ""; // Tyhjennetään nykyiset kärryn tiedot
-//   this.cart.forEach(item => {
-//     cartItems.innerHTML += `<li>Tuote ID: ${item.product_id}, Määrä: ${item.quantity}</li>`;
-//   });
-// }
-
-//   // Vaihda lainakärryn näkyvyys
-// const toggleCart = () =>{
-//   const loanCart = document.getElementById('loan-cart');
-//   const isVisible = loanCart.style.display === 'block'; // Tarkista näkyvyys
-//   loanCart.style.display = isVisible ? 'none' : 'block'; // Muuta näkyvyyttä
-//   document.getElementById('toggle-cart').innerText = isVisible ? 'Näytä lainakärry' : 'Piilota lainakärry'; // Päivitä napin teksti
-// }
 
 const addToCart = (product, quantity) => {
   if (quantity > 0 && quantity <= product.stock_quantity) {
@@ -264,7 +294,7 @@ const toggleCart = () => {
             ID: {{ product.product_id}} Product Name: {{ product.name}}, Amount: {{ product.quantity }}
           </li>
         </ul>
-        <button id="submit-loan">Start Loaning</button>
+        <button class="submit-loan" @click="makeLoan">Start Loaning</button>
     </div>
   </div>
 
