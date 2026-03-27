@@ -135,13 +135,16 @@ const getCategoryName = (categoryId) => {
 //   document.getElementById('toggle-cart').innerText = isVisible ? 'Näytä lainakärry' : 'Piilota lainakärry'; // Päivitä napin teksti
 // }
 
-const addToCart = (product) =>{
-  cart.value.push({
-    product_id: product.id,
-    name: product.name,
-    quantity: 1
-  })
-}
+const addToCart = (product, quantity) => {
+  if (quantity > 0 && quantity <= product.stock_quantity) {
+    cart.value.push({
+      product_id: product.id,
+      name: product.name,
+      quantity: quantity,
+    });
+  }
+};
+
 
 
 const toggleCart = () => {
@@ -228,7 +231,15 @@ const toggleCart = () => {
               </span>
             </td>
             <td>
-              <button @click="addToCart(product)">             
+              <input type="number" 
+              min="0" 
+              :max="product.stock_quantity"
+              v-model.number="product.inputQuantity"
+              placeholder="Amount"
+              >
+              <button @click="addToCart(product, product.inputQuantity)"
+                :disabled="product.inputQuantity <= 0 || product.inputQuantity > product.stock_quantity"
+              >             
                 Add
               </button>
             </td>
