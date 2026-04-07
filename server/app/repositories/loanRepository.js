@@ -18,6 +18,9 @@
 // }
 
 const Loan = require('../models/loanModel');
+const User = require('../models/userModel');
+const LoanProduct = require('../models/loanProductModel');
+const Product = require('../models/productModel');
 
 exports.createLoan = async (req, res) => {
     try {
@@ -39,6 +42,59 @@ exports.createLoan = async (req, res) => {
         res.status(201).send({ message: "New loan created successfully", loan });
     } catch (error) {
         res.status(500).send({ message: "ERROR CREATING LOAN: " + error.message });
+    }
+};
+
+exports.getUserLoans = async (req, res) => {
+    try {
+        const userId = req.params.id;
+        
+        const result = await User.findOne({
+            where: { id: userId },
+            include: [{
+                model: Loan,
+                attributes: ['id', 'started_at', 'note'],
+                include: [{
+                    model: LoanProduct,
+                    attributes: ['quantity'],
+                    include: [{
+                        model: Product,
+                        attributes: ['id', 'name']
+                    }]
+                }]
+            }],
+            attributes: ['id', 'username']
+        });
+
+        // 1. Tarkistetaan löytyikö käyttäjää ollenkaan
+        if (!result) {
+            return res.status(404).json({ message: 'User not found.' });
+        }
+
+        // 2. Tarkistetaan onko käyttäjällä lainoja (Sequelize nimeää includen usein isolla: result.Loans)
+        if (!result.Loans || result.Loans.length === 0) {
+            return res.status(200).json([]); // Palautetaan tyhjä lista, jos lainoja ei ole (ei välttämättä virhe)
+        }
+
+        // 3. Muotoillaan tulokset
+        const loans = result.Loans.map(loan => ({
+            userId: result.id,
+            userName: result.username,
+            loanId: loan.id,
+            // Poimitaan tiedot LoanProducts-taulukosta
+            productId: loan.LoanProducts?.map(lp => lp.Product?.id) || [],
+            productName: loan.LoanProducts?.map(lp => lp.Product?.name) || [],
+            amount: loan.LoanProducts?.map(lp => lp.quantity) || [],
+            note: loan.note,
+            startDate: loan.started_at
+        }));
+
+        // 4. Lähetetään vastaus
+        return res.status(200).json(loans);
+
+    } catch (error) {
+        console.error("ERROR FINDING USERS LOANS:", error);
+        return res.status(500).json({ message: "ERROR FINDING USERS LOANS: " + error.message });
     }
 };
 

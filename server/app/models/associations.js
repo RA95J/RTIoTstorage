@@ -88,6 +88,26 @@ Category.hasMany(Category, {
     foreignKey: 'parent_id'
 });
 
+// 1. Liitostaulun rivi kuuluu yhdelle lainalle
+LoanProduct.belongsTo(Loan, {
+    foreignKey: 'loan_id'
+});
+
+// 2. Liitostaulun rivi kuuluu yhdelle tuotteelle
+LoanProduct.belongsTo(Product, {
+    foreignKey: 'product_id'
+});
+
+// 3. Lainalla voi olla monta liitostaulun riviä
+Loan.hasMany(LoanProduct, {
+    foreignKey: 'loan_id'
+});
+
+// 4. Tuotteella voi olla monta liitostaulun riviä
+Product.hasMany(LoanProduct, {
+    foreignKey: 'product_id'
+});
+
 
 
 
