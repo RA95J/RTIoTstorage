@@ -1,10 +1,13 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
+import axios from 'axios';
 
 const products = ref([])
 const categories = ref([])
 const selectedCategory = ref('')
 const searchText = ref('')
+const cart = ref([])
+const showCart = ref(false)
 
 // tree-routen palauttamat category id:t
 const categoryTreeIds = ref([])
@@ -111,10 +114,74 @@ const filteredProducts = computed(() => {
   return result
 })
 
+const makeLoan = async () => {
+  try {
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + 30);
+     const loanData = {
+      ended: endDate.toISOString(),
+      userId: 2,
+      note: 'TEST Loan from user 2',
+     };
+
+
+    // POST-pyyntö lainan luomiseksi
+    const loanResponse = await axios.post('/api/loan', loanData);
+    const loanId = loanResponse.data.loan.id; // Oletetaan, että API palauttaa lainan ID:n
+
+
+    // Lisätään jokainen kärryssä oleva tuote lainatuotteisiin
+    for (const item of cart.value) {
+      const loanProductData = {
+        loanId: loanId,
+        productId: item.product_id,
+        quantity: item.quantity,
+      };
+
+      // POST-pyyntö lainatuotteen lisäämiseksi
+      await axios.post('/api/loanproduct', loanProductData);
+      
+      // Päivitä tuotteen hyllymäärä tässä tarvittaessa
+      await axios.put('/api/shelfproducts', {
+        productId: item.product_id,
+        shelfId: 1, // Oletetaan, että hylly_id on 1
+        quantity: -item.quantity, // Vähennetään hyllymäärää
+      });
+
+    }
+
+    // Tyhjennetään kärry lainan jälkeen !!
+    cart.value = [];
+    alert('Laina luotu onnistuneesti!');
+  }catch(error){
+    console.log('VIRHE lainan luomisen aikana: ', error);
+    alert('Lainan luominen epäonnistui. Tarkista konsoli virheilmoituksista: ' + error);
+  }
+}
+
 const getCategoryName = (categoryId) => {
   const category = categories.value.find(cat => cat.id === categoryId)
   return category ? category.name : '-'
 }
+
+
+const addToCart = (product, quantity) => {
+  if (quantity > 0 && quantity <= product.stock_quantity) {
+    cart.value.push({
+      product_id: product.id,
+      name: product.name,
+      quantity: quantity,
+    });
+  }
+};
+
+
+
+const toggleCart = () => {
+  showCart.value = !showCart.value
+}
+
+
 </script>
 
 <template>
@@ -122,6 +189,9 @@ const getCategoryName = (categoryId) => {
     <div class="page-header">
       <h1>Products</h1>
     </div>
+
+
+
 
     <div class="filters">
       <div class="filter-group">
@@ -164,6 +234,7 @@ const getCategoryName = (categoryId) => {
             <th>Hyperlink</th>
             <th>Category</th>
             <th>Varastossa</th>
+            <th>Add to Cart</th>
           </tr>
         </thead>
         <tbody>
@@ -189,6 +260,19 @@ const getCategoryName = (categoryId) => {
                 {{ product.stock_quantity ?? 0 }}
               </span>
             </td>
+            <td>
+              <input type="number" 
+              min="0" 
+              :max="product.stock_quantity"
+              v-model.number="product.inputQuantity"
+              placeholder="Amount"
+              >
+              <button @click="addToCart(product, product.inputQuantity)"
+                :disabled="product.inputQuantity <= 0 || product.inputQuantity > product.stock_quantity"
+              >             
+                Add
+              </button>
+            </td>
           </tr>
 
           <tr v-if="filteredProducts.length === 0">
@@ -199,6 +283,21 @@ const getCategoryName = (categoryId) => {
         </tbody>
       </table>
     </div>
+
+  <div>
+    <button class="toggle-cart" @click="toggleCart">Show Loancart</button>
+
+    <div class="loan-cart" v-if="showCart">
+        <h2>Loancart</h2>
+        <ul>
+          <li v-for="product in cart" :key="product.product_id">
+            ID: {{ product.product_id}} Product Name: {{ product.name}}, Amount: {{ product.quantity }}
+          </li>
+        </ul>
+        <button class="submit-loan" @click="makeLoan">Start Loaning</button>
+    </div>
+  </div>
+
   </section>
 </template>
 
@@ -329,5 +428,30 @@ textarea {
   color: #777;
   padding: 24px;
 }
+
+/* Lisää tyylit lainakärrylle */
+.loan-cart {
+    position: fixed; /* Kiinnitetään oikeaan laitaan */
+    right: 0;
+    top: 20%;
+    width: 300px;
+    background: #f9f9f9;
+    border: 1px solid #ccc;
+    padding: 15px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.toggle-cart {
+    position: fixed;
+    right: 320px; /* Lainakärryn leveyden mukaan */
+    top: 20%;
+    cursor: pointer;
+    padding: 10px;
+    background-color: #007BFF;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+
 
 </style>

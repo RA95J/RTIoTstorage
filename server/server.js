@@ -115,7 +115,7 @@ app.use('/api/users', userRouter);
 
 app.use('/api/shelves', shelfRouter);
 app.use('/api/products', productRouter);  // Nää apit pitää kuitenki olla,
-app.use('/shelfproducts', shelfProductRouter);// Koska muuten osuu frontendin reittiin eikä,
+app.use('/api/shelfproducts', shelfProductRouter);// Koska muuten osuu frontendin reittiin eikä,
 
 app.use('/api/categories', categoryRouter);// backendin API:in
 //app.use('/api', userRouter);
