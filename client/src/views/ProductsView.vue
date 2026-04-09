@@ -113,7 +113,7 @@ const filteredProducts = computed(() => {
 
   return result
 })
-
+// Tässä käyttäjä on vakiona 2 Pasi Kaunisto ja note on valmiina, TODO: Se piäisi pystyä laittamaan itse käyttäjän
 const makeLoan = async () => {
   try {
     const endDate = new Date();
@@ -122,6 +122,7 @@ const makeLoan = async () => {
       ended: endDate.toISOString(),
       userId: 2,
       note: 'TEST Loan from user 2',
+      active: true
      };
 
 

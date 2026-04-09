@@ -26,6 +26,11 @@ Loan.init({
         type: DataTypes.STRING(510),
         allowNull: true,
     },
+    active: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+    }
 },{
     sequelize, // your Sequelize instance
     modelName: 'Loan', 
