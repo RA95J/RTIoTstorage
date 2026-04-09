@@ -1,16 +1,5 @@
-//import {models} from "../models/index.js"
-
-// const db = require("../models/userModel");
-// const User = db.User;
-//const Op = db.Sequelize.Op;
-
-// --v tarviiko tätä??? 
-
 const sequelize = require('../models/index');
 
-//const defineUserModel = require('../models/userModel');
-
-//const User = new defineUserModel(sequelize);
 const User = require('../models/userModel');
 const Loan = require('../models/loanModel');
 
@@ -53,23 +42,64 @@ exports.findUsersLoans = async (req, res) => {
 }
 
 
+exports.createUser = async (req, res) => {
+  try {
+    const { username, email, password, role } = req.body
 
-//const publicAttributes = {exclude: ["id"]};
-// module.exports = (db) => {
-//     const getAllUsers = async () => {
-//         try {
-//             const users = await User.findAll();
-//             return users ? users.toJSON() : null;
+    const user = await User.create({
+      username,
+      email,
+      password_hash: password,
+      role
+    })
 
-//         }catch (error) {
-//             console.error('Error finding all users: ', error)
-//             throw error;
-//         } 
-//     };
-// return {
-//     getAllUsers
-// };
+    res.status(201).json({ message: 'User created', user })
+  } catch (error) {
+    res.status(500).json({ message: 'ERROR CREATING USER: ' + error.message })
+  }
+}
 
-// };
+exports.updateUser = async (req, res) => {
+  try {
+    const id = req.params.id
+    const { username, email, password, role } = req.body
+
+    const user = await User.findByPk(id)
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' })
+    }
+
+    user.username = username
+    user.email = email
+    user.role = role
+
+    if (password) {
+      user.password_hash = password
+    }
+
+    await user.save()
+
+    res.status(200).json({ message: 'User updated', user })
+  } catch (error) {
+    res.status(500).json({ message: 'ERROR UPDATING USER: ' + error.message })
+  }
+}
+
+exports.deleteUser = async (req, res) => {
+  try {
+    const id = req.params.id
+    const user = await User.findByPk(id)
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' })
+    }
+
+    await user.destroy()
+    res.status(200).json({ message: 'User deleted' })
+  } catch (error) {
+    res.status(500).json({ message: 'ERROR DELETING USER: ' + error.message })
+  }
+}
+
 
 
