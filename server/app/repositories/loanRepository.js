@@ -98,3 +98,27 @@ exports.getUserLoans = async (req, res) => {
     }
 };
 
+// exports.updateUserLoans = async (req, res) => {
+//     // Ota lainan id ja päivitä sen lainan määrät, eli mitä osia on palautettu
+//     // Loan productin määrät päivittyy
+//     try{
+//         const {loanId, quantity} = req.body;
+
+//         const result = await Loan.update(
+//             //Quantity on jokaiselle tuotteelle taulussa loanproduct
+//             //Miten Jokaisen tuotteen jokaista lainattua määrää voi päivittää tällä kutsulla?
+//             {quantity: quantity},
+//             {
+//                 where: {
+//                     loan_id: loanId
+//                 },
+//             },
+//         );
+        
+//     } catch (error) {
+//         console.error("ERROR UPDATING LOAN: " + error.message);
+//         return res.status(500).json({message: "ERROR UPDATING LOAN: " + error.message});
+//     }
+
+// };
+

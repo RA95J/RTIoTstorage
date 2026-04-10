@@ -22,3 +22,33 @@ exports.addLoanProduct= async (req, res) => {
         res.status(500).send({ message: "ERROR INCREASING LOAN PRODUCT QUATITY: " + error.message });
     }
 };
+
+exports.updateUserLoansQuantities = async (req, res) => {
+    try {
+        const { loanId, updates } = req.body;
+
+        const updatePromises = updates.map(({ productId, quantity }) => {
+            return LoanProduct.update(
+                { quantity },
+                {
+                    where: {
+                        loan_id: loanId,
+                        product_id: productId
+                    }
+                }
+            );
+        });
+
+        await Promise.all(updatePromises);
+
+        return res.status(200).json({
+            message: 'Loans have been updated successfully!'
+        });
+    } catch (error) {
+        console.error('ERROR UPDATING LOAN: ' + error.message);
+        return res.status(500).json({
+            message: 'ERROR UPDATING LOAN: ' + error.message
+        });
+    }
+};
+

@@ -113,7 +113,7 @@ const filteredProducts = computed(() => {
 
   return result
 })
-// Tässä käyttäjä on vakiona 2 Pasi Kaunisto ja note on valmiina, TODO: Se piäisi pystyä laittamaan itse käyttäjän
+// Tässä käyttäjä on vakiona 2 Pasi Kaunisto ja note on valmiina, TODO: Se pitäisi pystyä laittamaan itse käyttäjän
 const makeLoan = async () => {
   try {
     const endDate = new Date();
