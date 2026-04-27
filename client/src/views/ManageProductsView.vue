@@ -1,6 +1,7 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 
+const shelves = ref([])
 const products = ref([])
 const categories = ref([])
 
@@ -10,11 +11,19 @@ const form = ref({
   part_number: '',
   hyperlink: '',
   manufacturer: '',
-  category_id: ''
+  category_id: '',
+  shelf_id: '',
+  quantity: ''
 })
 
+const selectedLocation = ref('')
 const isEditing = ref(false)
 const message = ref('')
+
+const loadShelves = async () => {
+  const res = await fetch('/api/shelves')
+  shelves.value = await res.json()
+}
 
 const loadProducts = async () => {
   const res = await fetch('/api/products')
@@ -26,7 +35,16 @@ const loadCategories = async () => {
   categories.value = await res.json()
 }
 
+const uniqueLocations = computed(() => {
+  return [...new Set(shelves.value.map(shelf => shelf.location))]
+})
+
+const filteredShelves = computed(() => {
+  return shelves.value.filter(shelf => shelf.location === selectedLocation.value)
+})
+
 onMounted(async () => {
+  await loadShelves()
   await loadProducts()
   await loadCategories()
 })
@@ -38,8 +56,11 @@ const resetForm = () => {
     part_number: '',
     hyperlink: '',
     manufacturer: '',
-    category_id: ''
+    category_id: '',
+    shelf_id: '',
+    quantity: ''
   }
+  selectedLocation.value = ''
   isEditing.value = false
 }
 
@@ -51,7 +72,9 @@ const saveProduct = async () => {
     part_number: form.value.part_number,
     hyperlink: form.value.hyperlink,
     manufacturer: form.value.manufacturer,
-    category_id: Number(form.value.category_id)
+    category_id: Number(form.value.category_id),
+    shelf_id: Number(form.value.shelf_id),
+    quantity: Number(form.value.quantity)
   }
 
   try {
@@ -65,10 +88,10 @@ const saveProduct = async () => {
       })
 
       if (!res.ok) {
-        throw new Error('Tuotteen muokkaus epäonnistui')
+        throw new Error('Product update failed')
       }
 
-      message.value = 'Tuote päivitetty'
+      message.value = 'Product updated'
     } else {
       const res = await fetch('/api/products', {
         method: 'POST',
@@ -79,10 +102,10 @@ const saveProduct = async () => {
       })
 
       if (!res.ok) {
-        throw new Error('Tuotteen lisäys epäonnistui')
+        throw new Error('Product creation failed')
       }
 
-      message.value = 'Tuote lisätty'
+      message.value = 'Product added'
     }
 
     await loadProducts()
@@ -99,14 +122,19 @@ const editProduct = (product) => {
     part_number: product.part_number ?? '',
     hyperlink: product.hyperlink ?? '',
     manufacturer: product.manufacturer ?? '',
-    category_id: product.category_id ?? ''
+    category_id: product.category_id ?? '',
+    shelf_id: product.shelf_id ?? '',
+    quantity: product.quantity ?? ''
   }
+
+  const shelf = shelves.value.find(s => s.id === product.shelf_id)
+  selectedLocation.value = shelf ? shelf.location : ''
 
   isEditing.value = true
 }
 
 const deleteProduct = async (id) => {
-  const confirmed = window.confirm('Haluatko varmasti poistaa tuotteen?')
+  const confirmed = window.confirm('Are you sure you want to delete this product?')
   if (!confirmed) return
 
   try {
@@ -115,10 +143,10 @@ const deleteProduct = async (id) => {
     })
 
     if (!res.ok) {
-      throw new Error('Tuotteen poisto epäonnistui')
+      throw new Error('Product deletion failed')
     }
 
-    message.value = 'Tuote poistettu'
+    message.value = 'Product deleted'
     await loadProducts()
 
     if (form.value.id === id) {
@@ -132,6 +160,11 @@ const deleteProduct = async (id) => {
 const getCategoryName = (categoryId) => {
   const category = categories.value.find(c => c.id === categoryId)
   return category ? category.name : '-'
+}
+
+const getShelfLabel = (shelfId) => {
+  const shelf = shelves.value.find(s => s.id === shelfId)
+  return shelf ? `${shelf.location} / ${shelf.shelf_space}` : '-'
 }
 </script>
 
@@ -179,6 +212,44 @@ const getCategoryName = (categoryId) => {
           </select>
         </div>
 
+        <div class="form-group">
+          <label for="location">Location</label>
+          <select
+            id="location"
+            v-model="selectedLocation"
+            @change="form.shelf_id = ''"
+            required
+          >
+            <option value="" disabled>Select location</option>
+            <option
+              v-for="location in uniqueLocations"
+              :key="location"
+              :value="location"
+            >
+              {{ location }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="shelf_id">Shelf space</label>
+          <select id="shelf_id" v-model="form.shelf_id" required>
+            <option value="" disabled>Select shelf space</option>
+            <option
+              v-for="shelf in filteredShelves"
+              :key="shelf.id"
+              :value="shelf.id"
+            >
+              {{ shelf.shelf_space }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="quantity">Quantity</label>
+          <input id="quantity" v-model="form.quantity" type="number" min="0" required />
+        </div>
+
         <div class="form-actions">
           <button type="submit" class="primary-btn">
             {{ isEditing ? 'Update product' : 'Add product' }}
@@ -208,6 +279,8 @@ const getCategoryName = (categoryId) => {
             <th>Manufacturer</th>
             <th>Hyperlink</th>
             <th>Category</th>
+            <th>Shelf</th>
+            <th>Quantity</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -220,6 +293,8 @@ const getCategoryName = (categoryId) => {
             <td>{{ product.manufacturer }}</td>
             <td>{{ product.hyperlink || '-' }}</td>
             <td>{{ getCategoryName(product.category_id) }}</td>
+            <td>{{ getShelfLabel(product.shelf_id) }}</td>
+            <td>{{ product.quantity ?? 0 }}</td>
             <td class="actions">
               <button class="edit-btn" @click="editProduct(product)">
                 Edit
@@ -231,7 +306,7 @@ const getCategoryName = (categoryId) => {
           </tr>
 
           <tr v-if="products.length === 0">
-            <td colspan="7" class="empty-state">No products found.</td>
+            <td colspan="9" class="empty-state">No products found.</td>
           </tr>
         </tbody>
       </table>
