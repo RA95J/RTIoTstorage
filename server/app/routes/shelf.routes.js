@@ -24,17 +24,17 @@ router.get('/:id', async (req, res) => {
     }
 });
 
-router.get('/:id/products', async (req, res) => {
-    try {
-        const shelf = await ShelfRepository.getWithProducts(req.params.id);
-        if (!shelf) {
-            return res.status(404).json({ error: 'Hyllyä ei löytynyt' });
-        }
-        res.json(shelf);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+// router.get('/:id/products', async (req, res) => {
+//     try {
+//         const shelf = await ShelfRepository.getWithProducts(req.params.id);
+//         if (!shelf) {
+//             return res.status(404).json({ error: 'Hyllyä ei löytynyt' });
+//         }
+//         res.json(shelf);
+//     } catch (error) {
+//         res.status(500).json({ error: error.message });
+//     }
+// });
 
 router.post('/', async (req, res) => {
     try {

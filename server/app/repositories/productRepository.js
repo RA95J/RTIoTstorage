@@ -1,37 +1,68 @@
 const { Product, Shelf, ShelfProduct } = require('../models/associations');
-const { Op, Sequelize } = require('sequelize');
+const { Op, Sequelize, where } = require('sequelize');
 const ShelfProductRepository = require('./shelfProductRepository');
 
 const ProductRepository = {
-    async getAll() {
-        const products = await Product.findAll({
-            attributes: {
-                include: [
-                    [
-                        Sequelize.fn('SUM', Sequelize.col('ShelfProducts.quantity')),
-                        'stock_quantity'
-                    ]
-                ]
-            },
-            include: [
-                {
-                    model: ShelfProduct,
-                    attributes: ['shelf_id', 'quantity'],
-                    required: false
-                }
-            ],
-            group: ['Product.id', 'ShelfProducts.product_id', 'ShelfProducts.shelf_id', 'ShelfProducts.quantity']
-        });
 
-        return products;
-    },
+    async getAll() {
+    const products = await Product.findAll({
+        attributes: {
+            include: [
+                'name',
+                'part_number',
+                'hyperlink',
+                'manufacturer',
+                'quantity', // Lisää Product-taulun quantity
+            ]
+        },
+        include: [
+            {
+                model: ShelfProduct,
+                attributes: ['shelf_id'], // Hyllytuotteen shelf_id otetaan mukaan
+                required: false,
+                include: [
+                    {
+                        model: Shelf, // Lisää Shelf-malli
+                        attributes: ['id','location', 'shelf_space'], // Voit lisätä haluamiasi attribuutteja
+                        required: false // Hylly voi olla valinnainen
+                    }
+                ]
+            }
+        ],
+        //group: ['Product.id', 'Shelf.id'] // Ryhmitellään tuotteet, hyllyt ja shelf_id:t
+    });
+
+    return products;
+},
+
+    // async getAll() {
+    //     const products = await Product.findAll({
+    //         attributes: {
+    //             include: [
+    //                 'quantity' // Lisää vain Product-taulun quantity
+    //             ]
+    //         },
+    //         include: [
+    //             {
+    //                 model: ShelfProduct,
+    //                 attributes: ['shelf_id'], // Hyllytuotteen shelve_id otetaan mukaan
+    //                 required: false
+    //             }
+    //         ],
+    //         group: ['Product.id'] // Ryhmitellään tuotteet ja hyllyt
+    //     });
+
+    //     return products;
+    // },
+
+
 
     async getById(id) {
         return await Product.findByPk(id, {
             include: [
                 {
                     model: ShelfProduct,
-                    attributes: ['shelf_id', 'quantity'],
+                    attributes: ['shelf_id'],
                     required: false
                 }
             ]
@@ -64,14 +95,14 @@ const ProductRepository = {
             part_number,
             hyperlink,
             manufacturer,
-            category_id
+            category_id,
+            quantity 
         });
 
-        if (shelf_id && quantity !== undefined) {
+        if (shelf_id) {
             await ShelfProductRepository.addProductToShelf(
                 product.id,
-                shelf_id,
-                quantity
+                shelf_id
             );
         }
 
@@ -79,7 +110,7 @@ const ProductRepository = {
             include: [
                 {
                     model: ShelfProduct,
-                    attributes: ['shelf_id', 'quantity'],
+                    attributes: ['shelf_id'],
                     required: false
                 }
             ]
@@ -103,7 +134,8 @@ const ProductRepository = {
                 part_number,
                 hyperlink,
                 manufacturer,
-                category_id
+                category_id,
+                quantity
             },
             {
                 where: { id }
@@ -111,47 +143,58 @@ const ProductRepository = {
         );
 
         if (shelf_id) {
+            // Etsi olemassa oleva ShelfProduct
             const existingShelfRow = await ShelfProduct.findOne({
                 where: { product_id: id }
             });
 
+            // Poista vanha ShelfProduct-rivi, jos näin on
             if (existingShelfRow) {
-                if (existingShelfRow.shelf_id === Number(shelf_id)) {
-                    await ShelfProductRepository.updateQuantity(
-                        id,
-                        shelf_id,
-                        quantity
-                    );
-                } else {
-                    await ShelfProduct.destroy({
-                        where: { product_id: id }
-                    });
-
-                    await ShelfProductRepository.addProductToShelf(
-                        id,
-                        shelf_id,
-                        quantity
-                    );
-                }
-            } else {
-                await ShelfProductRepository.addProductToShelf(
-                    id,
-                    shelf_id,
-                    quantity
-                );
+                await ShelfProduct.destroy({
+                    where: { product_id: id }
+                });
             }
+
+            // Lisää tuote uuteen hyllyyn
+            await ShelfProductRepository.addProductToShelf(id, shelf_id);
         }
+
 
         return await Product.findByPk(id, {
             include: [
                 {
                     model: ShelfProduct,
-                    attributes: ['shelf_id', 'quantity'],
+                    attributes: ['shelf_id'],
                     required: false
                 }
             ]
         });
     },
+
+    async updateQuantity(id, quantity) {
+        // Hae tuotetiedot
+        const product = await Product.findByPk(id);
+        if (!product) {
+            throw new Error("Product wasn't found!");
+        }
+
+        const newQuantity = product.quantity + quantity; // Vähennetään määrä
+
+        // Tarkista, ettei määrä mene negatiiviseksi
+        if (newQuantity < 0) {
+            throw new Error('Quantity cannot be negative!');
+        }
+
+        await Product.update(
+            { quantity: newQuantity },
+            {
+                where: { id }
+            }
+        );
+
+        return product;
+    },
+
 
     async delete(id) {
         await ShelfProduct.destroy({
@@ -163,16 +206,16 @@ const ProductRepository = {
         });
     },
 
-    async getWithShelves(id) {
-        return await Product.findByPk(id, {
-            include: {
-                model: Shelf,
-                through: {
-                    attributes: ['quantity']
-                }
-            }
-        });
-    }
+    // async getWithShelves(id) {
+    //     return await Product.findByPk(id, {
+    //         include: {
+    //             model: Shelf,
+    //             through: {
+    //                 attributes: ['quantity']
+    //             }
+    //         }
+    //     });
+    // }
 };
 
 module.exports = ProductRepository;

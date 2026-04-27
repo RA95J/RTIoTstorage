@@ -27,16 +27,16 @@ const ShelfRepository = {
         });
     },
 
-    async getWithProducts(id) {
-        return await Shelf.findByPk(id, {
-            include: {
-                model: Product,
-                through: {
-                    attributes: ['quantity']
-                }
-            }
-        });
-    }
-};
+//     async getWithProducts(id) {
+//         return await Shelf.findByPk(id, {
+//             include: {
+//                 model: Product,
+//                 through: {
+//                     attributes: ['quantity']
+//                 }
+//             }
+//         });
+//     }
+ };
 
 module.exports = ShelfRepository;

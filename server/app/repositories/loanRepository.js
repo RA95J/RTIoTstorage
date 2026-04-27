@@ -25,15 +25,14 @@ const Product = require('../models/productModel');
 exports.createLoan = async (req, res) => {
     try {
         // Ensure that all required fields are present in the request body
-        const { ended, userId, note } = req.body;
+        const {userId, note } = req.body;
         
-        if (!ended || !userId) {
-            return res.status(400).send({ message: "Missing required fields: ended and userId" });
+        if (!userId) {
+            return res.status(400).send({ message: "Missing required fields: userId" });
         }
 
         // Create a new loan entry
         const loan = await Loan.create({
-            ended_at: ended,
             user_id: userId,
             note: note || null, // Default to null if note is not provided
         });

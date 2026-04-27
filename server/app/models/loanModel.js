@@ -18,10 +18,6 @@ Loan.init({
         allowNull: false,
         defaultValue: DataTypes.NOW,
     },
-    ended_at: {
-        type: DataTypes.DATE,
-        allowNull: false,
-    },
     note: {
         type: DataTypes.STRING(510),
         allowNull: true,

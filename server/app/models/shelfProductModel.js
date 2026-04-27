@@ -14,10 +14,6 @@ ShelfProduct.init({
         primaryKey: true,
         allowNull: false,
     },
-    quantity: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-    },
 
 }, {
     sequelize, // your Sequelize instance

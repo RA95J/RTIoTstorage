@@ -32,17 +32,17 @@ router.get('/:id', async (req, res) => {
     }
 });
 
-router.get('/:id/shelves', async (req, res) => {
-    try {
-        const product = await ProductRepository.getWithShelves(req.params.id);
-        if (!product) {
-            return res.status(404).json({ error: 'Tuotetta ei löytynyt' });
-        }
-        res.json(product);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+// router.get('/:id/shelves', async (req, res) => {
+//     try {
+//         const product = await ProductRepository.getWithShelves(req.params.id);
+//         if (!product) {
+//             return res.status(404).json({ error: 'Tuotetta ei löytynyt' });
+//         }
+//         res.json(product);
+//     } catch (error) {
+//         res.status(500).json({ error: error.message });
+//     }
+// });
 
 router.post('/', async (req, res) => {
     try {
@@ -56,6 +56,26 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
     try {
         const product = await ProductRepository.update(req.params.id, req.body);
+        res.json(product);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.put('/updquantity/:id', async (req, res) => {
+    try {
+        const quantityChange = req.body.quantity; // Tämä voi olla positiivinen tai negatiivinen
+        if (typeof quantityChange !== 'number') {
+            return res.status(400).json({ error: 'Amount must be a number.' });
+        }
+
+        const product = await ProductRepository.updateQuantity(req.params.id, quantityChange);
+        
+        // Tarkista, että tuotetta on löytynyt
+        if (!product) {
+            return res.status(404).json({ error: "Product wasn't found." });
+        }
+
         res.json(product);
     } catch (error) {
         res.status(500).json({ error: error.message });
