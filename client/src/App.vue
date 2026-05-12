@@ -1,10 +1,23 @@
 <script setup>
+import { ref, computed } from 'vue'
 import Navbar from './components/Navbar.vue'
+
+//Tässä haetaan user LocalStoragesta
+const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))
+
+// päivittyy kirjautumisen jäläkeen
+window.addEventListener('storage', () => {
+  user.value = JSON.parse(localStorage.getItem('user') || 'null')
+})
+
+// Tässä tarkistus onko käyttäjä kirjautunut sisään
+const isLoggedIn = computed(() => !!user.value)
+
 </script>
 
 <template>
   <div class="app-layout">
-    <Navbar />
+    <Navbar v-if="isLoggedIn" /> 
 
     <main class="page-content">
       <router-view />

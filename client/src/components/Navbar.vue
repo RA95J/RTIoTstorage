@@ -1,4 +1,23 @@
 <script setup lang="js">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
+const user = computed(() => JSON.parse(localStorage.getItem('user') || 'null'))
+
+const isAdmin = computed(() => user.value?.role === 'admin')
+const isUser = computed(() => user.value?.role === 'user')
+
+const logout = () => {
+  localStorage.removeItem('user')
+  localStorage.removeItem('userId')
+  localStorage.removeItem('role')
+
+  window.dispatchEvent(new Event('storage'))
+
+  router.push('/')
+}
 
 </script>
 
@@ -8,11 +27,16 @@
       <div class="logo"></div>
 
       <div class="nav-links">
-        <router-link to="/users">Users</router-link>
-        <router-link to="/products">Products</router-link>
-        <router-link to="/loans">Loans</router-link>
-        <router-link to="/shelves">Shelves</router-link>
-        <router-link to="/manage-products">Manage Products</router-link>
+        <router-link v-if="isUser || isAdmin" to="/products">Products</router-link>
+        <router-link v-if="isUser || isAdmin" to="/loans">Loans</router-link>
+
+        <router-link v-if="isAdmin" to="/shelves">Shelves</router-link>
+        <router-link v-if="isAdmin" to="/manage-products">Manage Products</router-link>
+        <router-link v-if="isAdmin" to="/users">Users</router-link>
+        
+        <button class="logout-btn" @click="logout">
+          Logout
+        </button>
       </div>
     </div>
   </nav>
