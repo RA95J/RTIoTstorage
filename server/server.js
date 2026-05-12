@@ -74,7 +74,7 @@ const cors = require("cors");
 
 
 const userRouter = require('./app/routes/user.routes');
-
+const authRouter = require('./app/routes/auth.routes');
 const shelfRouter = require('./app/routes/shelf.routes');
 const productRouter = require('./app/routes/product.routes');
 const shelfProductRouter = require('./app/routes/shelfProduct.routes');
@@ -112,12 +112,12 @@ app.get("/", (req, res) => {
 
 // Router setup
 app.use('/api/users', userRouter);
-
+app.use('/api/auth', authRouter);
 app.use('/api/shelves', shelfRouter);
-app.use('/api/products', productRouter);  // Nää apit pitää kuitenki olla,
-app.use('/api/shelfproducts', shelfProductRouter);// Koska muuten osuu frontendin reittiin eikä,
+app.use('/api/products', productRouter);
+app.use('/api/shelfproducts', shelfProductRouter);
 
-app.use('/api/categories', categoryRouter);// backendin API:in
+app.use('/api/categories', categoryRouter);
 //app.use('/api', userRouter);
 //Loan routes kokeilu:
 app.use('/api/loan', loanRouter);
