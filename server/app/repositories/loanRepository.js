@@ -25,15 +25,14 @@ const Product = require('../models/productModel');
 exports.createLoan = async (req, res) => {
     try {
         // Ensure that all required fields are present in the request body
-        const { ended, userId, note } = req.body;
+        const {userId, note } = req.body;
         
-        if (!ended || !userId) {
-            return res.status(400).send({ message: "Missing required fields: ended and userId" });
+        if (!userId) {
+            return res.status(400).send({ message: "Missing required fields: userId" });
         }
 
         // Create a new loan entry
         const loan = await Loan.create({
-            ended_at: ended,
             user_id: userId,
             note: note || null, // Default to null if note is not provided
         });
@@ -97,6 +96,23 @@ exports.getUserLoans = async (req, res) => {
         return res.status(500).json({ message: "ERROR FINDING USERS LOANS: " + error.message });
     }
 };
+
+exports.getAllLoans = async (req, res) => {
+    try {
+        const loans = await Loan.findAll();
+
+        if (loans.length === 0) {
+            return res.status(404).json({ message: "No loans found" });
+        }
+
+        return res.status(200).json(loans);
+        
+    } catch (error) {
+        console.error("ERROR FINDING ALL LOANS:", error);
+        return res.status(500).json({ message: "An error occurred while retrieving loans." });
+    }
+};
+
 
 // exports.updateUserLoans = async (req, res) => {
 //     // Ota lainan id ja päivitä sen lainan määrät, eli mitä osia on palautettu

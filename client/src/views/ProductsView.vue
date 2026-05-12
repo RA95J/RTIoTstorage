@@ -12,10 +12,16 @@ const showCart = ref(false)
 // tree-routen palauttamat category id:t
 const categoryTreeIds = ref([])
 
-//Tässä haetaan tuotteet ja kategoriat backendistä kun komponentti latautuu
-onMounted(async () => {
+const loadProducts = async () => {
   const productRes = await fetch('/api/products')
   products.value = await productRes.json()
+}
+
+//Tässä haetaan tuotteet ja kategoriat backendistä kun komponentti latautuu
+onMounted(async () => {
+  // const productRes = await fetch('/api/products')
+  // products.value = await productRes.json()
+  loadProducts()
 
   const categoryRes = await fetch('/api/categories')
   categories.value = await categoryRes.json()
@@ -102,7 +108,8 @@ const filteredProducts = computed(() => {
         product.part_number,
         product.manufacturer,
         product.hyperlink,
-        product.category_id
+        product.category_id,
+        product.quantity
       ]
 
       return valuesToSearch.some(value =>
@@ -113,13 +120,11 @@ const filteredProducts = computed(() => {
 
   return result
 })
+//Tähän muokkaus vastaamaan sitä että product taulussa on quantity eikä shelf_productissa
 // Tässä käyttäjä on vakiona 2 Pasi Kaunisto ja note on valmiina, TODO: Se pitäisi pystyä laittamaan itse käyttäjän
 const makeLoan = async () => {
   try {
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() + 30);
      const loanData = {
-      ended: endDate.toISOString(),
       userId: 2,
       note: 'TEST Loan from user 2',
       active: true
@@ -143,11 +148,11 @@ const makeLoan = async () => {
       await axios.post('/api/loanproduct', loanProductData);
       
       // Päivitä tuotteen hyllymäärä tässä tarvittaessa
-      await axios.put('/api/shelfproducts', {
-        productId: item.product_id,
-        shelfId: 1, // Oletetaan, että hylly_id on 1
+      await axios.put(`/api/products/updquantity/${item.product_id}`, {
         quantity: -item.quantity, // Vähennetään hyllymäärää
       });
+
+      loadProducts()
 
     }
 
@@ -156,7 +161,7 @@ const makeLoan = async () => {
     alert('Laina luotu onnistuneesti!');
   }catch(error){
     console.log('VIRHE lainan luomisen aikana: ', error);
-    alert('Lainan luominen epäonnistui. Tarkista konsoli virheilmoituksista: ' + error);
+    alert('Lainan luominen epäonnistui. Tarkista konsoli virheilmoituksista: ');
   }
 }
 
@@ -165,9 +170,9 @@ const getCategoryName = (categoryId) => {
   return category ? category.name : '-'
 }
 
-
+//Tähän muokkaus vastaamaan sitä että product taulussa on quantity eikä shelf_productissa
 const addToCart = (product, quantity) => {
-  if (quantity > 0 && quantity <= product.stock_quantity) {
+  if (quantity > 0 && quantity <= product.quantity) {
     cart.value.push({
       product_id: product.id,
       name: product.name,
@@ -234,7 +239,7 @@ const toggleCart = () => {
             <th>Manufacturer</th>
             <th>Hyperlink</th>
             <th>Category</th>
-            <th>Varastossa</th>
+            <th>In Stock</th>
             <th>Add to Cart</th>
           </tr>
         </thead>
@@ -258,18 +263,18 @@ const toggleCart = () => {
             <td>{{ getCategoryName(product.category_id) }}</td>
             <td>
               <span class="stock-value stock-green">
-                {{ product.stock_quantity ?? 0 }}
+                  {{ product.quantity }}
               </span>
             </td>
             <td>
               <input type="number" 
               min="0" 
-              :max="product.stock_quantity"
+              :max="product.quantity"
               v-model.number="product.inputQuantity"
               placeholder="Amount"
               >
               <button @click="addToCart(product, product.inputQuantity)"
-                :disabled="product.inputQuantity <= 0 || product.inputQuantity > product.stock_quantity"
+                :disabled="product.inputQuantity <= 0 || product.inputQuantity > product.quantity"
               >             
                 Add
               </button>

@@ -27,53 +27,53 @@ router.post('/', async (req, res) => {
     }
 });
 
-router.put('/', async (req, res) => {
-    try {
-        const { productId, shelfId, quantity } = req.body;
+// router.put('/', async (req, res) => {
+//     try {
+//         const { productId, shelfId, quantity } = req.body;
 
-        const row = await ShelfProductRepository.updateQuantity(
-            productId,
-            shelfId,
-            quantity
-        );
+//         const row = await ShelfProductRepository.updateQuantity(
+//             productId,
+//             shelfId,
+//             quantity
+//         );
 
-        res.json(row);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+//         res.json(row);
+//     } catch (error) {
+//         res.status(500).json({ error: error.message });
+//     }
+// });
 
-router.patch('/increase', async (req, res) => {
-    try {
-        const { productId, shelfId, amount } = req.body;
+// router.patch('/increase', async (req, res) => {
+//     try {
+//         const { productId, shelfId, amount } = req.body;
 
-        const row = await ShelfProductRepository.increaseQuantity(
-            productId,
-            shelfId,
-            amount
-        );
+//         const row = await ShelfProductRepository.increaseQuantity(
+//             productId,
+//             shelfId,
+//             amount
+//         );
 
-        res.json(row);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+//         res.json(row);
+//     } catch (error) {
+//         res.status(500).json({ error: error.message });
+//     }
+// });
 
-router.patch('/decrease', async (req, res) => {
-    try {
-        const { productId, shelfId, amount } = req.body;
+// router.patch('/decrease', async (req, res) => {
+//     try {
+//         const { productId, shelfId, amount } = req.body;
 
-        const row = await ShelfProductRepository.decreaseQuantity(
-            productId,
-            shelfId,
-            amount
-        );
+//         const row = await ShelfProductRepository.decreaseQuantity(
+//             productId,
+//             shelfId,
+//             amount
+//         );
 
-        res.json(row);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+//         res.json(row);
+//     } catch (error) {
+//         res.status(500).json({ error: error.message });
+//     }
+// });
 
 router.delete('/', async (req, res) => {
     try {

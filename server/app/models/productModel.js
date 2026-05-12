@@ -53,6 +53,11 @@ Product.init({
         type: DataTypes.INTEGER,
         allowNull: false,
     },
+    quantity: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+    },
 }, {
     sequelize, // your Sequelize instance
     modelName: 'Product', 
