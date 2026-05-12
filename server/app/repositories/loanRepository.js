@@ -97,6 +97,23 @@ exports.getUserLoans = async (req, res) => {
     }
 };
 
+exports.getAllLoans = async (req, res) => {
+    try {
+        const loans = await Loan.findAll();
+
+        if (loans.length === 0) {
+            return res.status(404).json({ message: "No loans found" });
+        }
+
+        return res.status(200).json(loans);
+        
+    } catch (error) {
+        console.error("ERROR FINDING ALL LOANS:", error);
+        return res.status(500).json({ message: "An error occurred while retrieving loans." });
+    }
+};
+
+
 // exports.updateUserLoans = async (req, res) => {
 //     // Ota lainan id ja päivitä sen lainan määrät, eli mitä osia on palautettu
 //     // Loan productin määrät päivittyy

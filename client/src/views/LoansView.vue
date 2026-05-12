@@ -50,6 +50,7 @@ const error = ref('')
 
 
 // Vaihda tämä siihen tapaan, jolla tallennat kirjautuneen käyttäjän
+//TODO: vaihda user id kirjautuneen käyt. mukaan
 const userId = 2 //localStorage.getItem('userId')
 
 // const fetchUserLoans = async () => {
@@ -68,6 +69,13 @@ const userId = 2 //localStorage.getItem('userId')
 //     loading.value = false
 //   }
 // }
+
+
+// TODO: kun admin vailitsee kaikki käyttäjät silloin ota tämä funktio touhuun
+const loadAllLoans = async () => {
+  const res = await fetch('/api/loan')
+  loans.value = await res.json()
+}
 
 const fetchUserLoans = async (userId) => {
   try {
@@ -140,6 +148,8 @@ const returnLoan = async (loan) => {
   } catch (error) {
     console.error('Error returning loan:', error)
   }
+
+  fetchUserLoans(userId)
 }
 
 

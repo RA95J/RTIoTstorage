@@ -1,8 +1,10 @@
 // Lainan routesit
 
 const express = require('express');
-const {createLoan, getUserLoans} = require('../repositories/loanRepository');
+const {createLoan, getUserLoans, getAllLoans} = require('../repositories/loanRepository');
 const router = express.Router();
+
+router.get('/', getAllLoans)
 
 router.get('/:id', getUserLoans)
 

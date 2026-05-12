@@ -12,10 +12,16 @@ const showCart = ref(false)
 // tree-routen palauttamat category id:t
 const categoryTreeIds = ref([])
 
-//Tässä haetaan tuotteet ja kategoriat backendistä kun komponentti latautuu
-onMounted(async () => {
+const loadProducts = async () => {
   const productRes = await fetch('/api/products')
   products.value = await productRes.json()
+}
+
+//Tässä haetaan tuotteet ja kategoriat backendistä kun komponentti latautuu
+onMounted(async () => {
+  // const productRes = await fetch('/api/products')
+  // products.value = await productRes.json()
+  loadProducts()
 
   const categoryRes = await fetch('/api/categories')
   categories.value = await categoryRes.json()
@@ -145,6 +151,8 @@ const makeLoan = async () => {
       await axios.put(`/api/products/updquantity/${item.product_id}`, {
         quantity: -item.quantity, // Vähennetään hyllymäärää
       });
+
+      loadProducts()
 
     }
 
