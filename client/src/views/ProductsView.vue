@@ -170,6 +170,13 @@ const getCategoryName = (categoryId) => {
   return category ? category.name : '-'
 }
 
+const getShelfLabel = (product) => {
+  const shelfProduct = product.ShelfProducts?.[0]
+  const shelf = shelfProduct?.Shelf
+
+  return shelf ? `${shelf.location} / ${shelf.shelf_space}` : '-'
+}
+
 //Tähän muokkaus vastaamaan sitä että product taulussa on quantity eikä shelf_productissa
 const addToCart = (product, quantity) => {
   if (quantity > 0 && quantity <= product.quantity) {
@@ -239,6 +246,7 @@ const toggleCart = () => {
             <th>Manufacturer</th>
             <th>Hyperlink</th>
             <th>Category</th>
+            <th>Shelf</th>
             <th>In Stock</th>
             <th>Add to Cart</th>
           </tr>
@@ -261,6 +269,7 @@ const toggleCart = () => {
               <span v-else>-</span>
             </td>
             <td>{{ getCategoryName(product.category_id) }}</td>
+            <td>{{ getShelfLabel(product) }}</td>
             <td>
               <span class="stock-value stock-green">
                   {{ product.quantity }}
@@ -282,7 +291,7 @@ const toggleCart = () => {
           </tr>
 
           <tr v-if="filteredProducts.length === 0">
-            <td colspan="7" class="empty-state">
+            <td colspan="9" class="empty-state">
               No products found.
             </td>
           </tr>
