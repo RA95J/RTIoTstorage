@@ -117,7 +117,14 @@ onMounted(() => {
 
 <template>
   <div class="user-view">
-    <h1>Users</h1>
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">Access control</p>
+        <h1>Users</h1>
+        <p class="page-intro">Manage warehouse accounts and their permissions.</p>
+      </div>
+      <span class="count-badge">{{ users.length }} accounts</span>
+    </header>
 
     <div class="form-box">
       <h2>{{ isEditing ? 'Edit User' : 'Add User' }}</h2>
@@ -166,7 +173,8 @@ onMounted(() => {
     <p v-if="loading">Loading users...</p>
     <p v-if="error" class="error">{{ error }}</p>
 
-    <table v-if="!loading && users.length" class="user-table">
+    <div v-if="!loading && users.length" class="table-wrapper">
+      <table class="user-table">
       <thead>
         <tr>
           <th>ID</th>
@@ -183,12 +191,13 @@ onMounted(() => {
           <td>{{ user.email }}</td>
           <td>{{ user.role }}</td>
           <td class="actions">
-            <button @click="editUser(user)">Edit</button>
-            <button @click="deleteUser(user.id)">Delete</button>
+            <button class="secondary-button" @click="editUser(user)">Edit</button>
+            <button class="danger-button" @click="deleteUser(user.id)">Delete</button>
           </td>
         </tr>
       </tbody>
-    </table>
+      </table>
+    </div>
 
     <p v-else-if="!loading">No users found.</p>
   </div>
@@ -196,15 +205,70 @@ onMounted(() => {
 
 <style scoped>
 .user-view {
-  padding: 20px;
+  color: #24364a;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  color: #187f8c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin-top: 4px;
+  font-size: 2.1rem;
+  font-weight: 700;
+}
+
+.page-intro {
+  color: #687789;
+}
+
+.count-badge {
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: #e6f5f4;
+  color: #146c76;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .form-box {
-  border: 1px solid #ccc;
-  padding: 16px;
-  border-radius: 8px;
-  margin-bottom: 24px;
-  max-width: 500px;
+  max-width: 620px;
+  margin-bottom: 28px;
+  padding: 22px;
+  border: 1px solid #e0e7ed;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.05);
+}
+
+.form-box h2 {
+  margin-bottom: 18px;
+  color: #24364a;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.form-box form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.form-box .button-row {
+  grid-column: 1 / -1;
 }
 
 .form-group {
@@ -220,14 +284,50 @@ onMounted(() => {
 
 .form-group input,
 .form-group select {
-  padding: 8px;
-  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid #cfd8dc;
+  border-radius: 7px;
+  font: inherit;
 }
 
 .button-row {
   display: flex;
   gap: 10px;
-  margin-top: 12px;
+  margin-top: 4px;
+}
+
+button {
+  padding: 9px 13px;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.button-row button:first-child {
+  border: 0;
+  background: #187f8c;
+  color: #fff;
+}
+
+.secondary-button {
+  border: 1px solid #cbd7df;
+  background: #fff;
+  color: #3d5368;
+}
+
+.danger-button {
+  border: 1px solid #edc3be;
+  background: #fff6f4;
+  color: #a33a30;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  border: 1px solid #e0e7ed;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.05);
 }
 
 .user-table {
@@ -237,13 +337,26 @@ onMounted(() => {
 
 .user-table th,
 .user-table td {
-  border: 1px solid #ccc;
-  padding: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #edf1f5;
   text-align: left;
 }
 
 .user-table th {
-  background-color: #f4f4f4;
+  background-color: #f7fafb;
+  color: #526477;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.user-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.user-table tbody tr:hover {
+  background: #fbfdfd;
 }
 
 .actions {
@@ -252,7 +365,25 @@ onMounted(() => {
 }
 
 .error {
-  color: red;
-  margin: 10px 0;
+  margin: 10px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid #f1c1bb;
+  border-radius: 8px;
+  background: #fff5f3;
+  color: #a33a30;
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+  }
+
+  .form-box form {
+    grid-template-columns: 1fr;
+  }
+
+  .form-box .button-row {
+    grid-column: auto;
+  }
 }
 </style>
