@@ -1,38 +1,60 @@
 <template>
   <div class="loans-view">
-    <h1>Loans</h1>
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">Inventory activity</p>
+        <h1>Loans</h1>
+        <p class="page-intro">Review active loans and return products when they come back.</p>
+      </div>
+      <span class="count-badge">{{ loans.length }} active</span>
+    </header>
 
     <p v-if="loading">Ladataan lainoja...</p>
     <p v-else-if="error" class="error">{{ error }}</p>
 
     <div v-else>
-      <p v-if="loans.length === 0">Sinulla ei ole lainoja.</p>
+      <div v-if="loans.length === 0" class="empty-state">
+        <strong>No active loans</strong>
+        <span>There are no loans to display right now.</span>
+      </div>
 
       <div v-else class="loan-list">
         <div v-for="loan in loans" :key="loan.loanId" class="loan-card">
-          <p>Loan id: {{ loan.loanId }}</p>
+          <div class="loan-card-header">
+            <div>
+              <span class="card-label">Loan</span>
+              <h2>#{{ loan.loanId }}</h2>
+            </div>
+            <span class="status-badge">Active</span>
+          </div>
 
-          <p><strong>User:</strong> {{ loan.userName }}</p>
-          <p><strong>Started:</strong> {{ formatDate(loan.startDate) }}</p>
-          <p><strong>Note:</strong> {{ loan.note || '-' }}</p>
+          <div class="loan-meta">
+            <p><span>User</span><strong>{{ loan.userName }}</strong></p>
+            <p><span>Started</span><strong>{{ formatDate(loan.startDate) }}</strong></p>
+            <p><span>Note</span><strong>{{ loan.note || '-' }}</strong></p>
+          </div>
 
           <div class="products">
-            <h3>Products:</h3>
+            <h3>Products in this loan</h3>
             <ul v-if="loan.productName.length > 0">
               <li v-for="(name, index) in loan.productName" :key="`${loan.loanId}-${index}`">
-                {{ name }} - quantity: {{ loan.amount[index] }}
-                <input
-                  type="number"
-                  v-model.number="loan.returnAmount[index]"
-                  :min="0"
-                  :max="loan.amount[index]"
-                  @input="validateQuantity(loan, index)"
-                />
+                <span class="product-name">{{ name }}</span>
+                <span class="quantity-label">{{ loan.amount[index] }} loaned</span>
+                <label class="return-input">
+                  <span>Return</span>
+                  <input
+                    type="number"
+                    v-model.number="loan.returnAmount[index]"
+                    :min="0"
+                    :max="loan.amount[index]"
+                    @input="validateQuantity(loan, index)"
+                  />
+                </label>
               </li>
             </ul>
-            <p v-else>Ei tuotteita.</p>
+            <p v-else class="muted">No products in this loan.</p>
           </div>
-            <button @click="returnLoan(loan)">Palauta lainat</button> <!-- Palauta nappi -->
+          <button class="primary-button" @click="returnLoan(loan)">Return selected products</button>
         </div>
       </div>
     </div>
@@ -160,11 +182,60 @@ onMounted(() => {
 
 <style scoped>
 .loans-view {
-  padding: 20px;
+  color: #24364a;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.eyebrow,
+.card-label {
+  color: #187f8c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3 {
+  color: #24364a;
+}
+
+h1 {
+  margin-top: 4px;
+  font-size: 2.1rem;
+  font-weight: 700;
+}
+
+.page-intro {
+  margin-top: 4px;
+  color: #687789;
+}
+
+.count-badge,
+.status-badge {
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: #e6f5f4;
+  color: #146c76;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .error {
-  color: red;
+  padding: 12px 14px;
+  border: 1px solid #f1c1bb;
+  border-radius: 8px;
+  background: #fff5f3;
+  color: #a33a30;
 }
 
 .loan-list {
@@ -174,16 +245,152 @@ onMounted(() => {
 }
 
 .loan-card {
-  border: 1px solid #ccc;
-  border-radius: 2px;
-  padding: 16px;
+  padding: 22px;
+  border: 1px solid #e0e7ed;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.06);
+}
+
+.loan-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.loan-card h2 {
+  margin-top: 2px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.loan-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 18px 0;
+}
+
+.loan-meta p {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.loan-meta span,
+.quantity-label,
+.return-input span {
+  color: #778596;
+  font-size: 0.8rem;
+}
+
+.loan-meta strong {
+  overflow-wrap: anywhere;
 }
 
 .products {
-  margin-top: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  background: #f7fafb;
+}
+
+.products h3 {
+  margin-bottom: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 ul {
-  padding-left: 20px;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid #e5ecef;
+}
+
+.product-name {
+  font-weight: 600;
+}
+
+.return-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+input {
+  width: 72px;
+  padding: 8px;
+  border: 1px solid #cfd8dc;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.primary-button {
+  margin-top: 18px;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 6px;
+  background: #187f8c;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.primary-button:hover {
+  background: #126a75;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 36px;
+  border: 1px dashed #cbd7df;
+  border-radius: 10px;
+  color: #687789;
+  text-align: center;
+}
+
+.empty-state strong {
+  color: #24364a;
+}
+
+.muted {
+  color: #778596;
+}
+
+@media (max-width: 640px) {
+  .page-header,
+  .loan-card-header {
+    flex-direction: column;
+  }
+
+  .loan-meta {
+    grid-template-columns: 1fr;
+  }
+
+  li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .quantity-label {
+    grid-column: 1;
+  }
+
+  .return-input {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 </style>
