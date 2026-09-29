@@ -39,7 +39,7 @@
             <ul v-if="loan.productName.length > 0">
               <li v-for="(name, index) in loan.productName" :key="`${loan.loanId}-${index}`">
                 <span class="product-name">{{ name }}</span>
-                <span class="quantity-label">{{ loan.amount[index] }} loaned</span>
+                <span class="quantity-label">{{ loan.totalQuantity[index]-loan.amount[index] }} / {{loan.totalQuantity[index]}} returned</span>
                 <label class="return-input">
                   <span>Return</span>
                   <input
