@@ -14,3 +14,6 @@ Me nähhään siel!
 Mene sinne siis!
 Runolle loppu,
 Tanssimaan hoppu!
+
+Paluu koodin pariin syksyllä 2026
+Testataan committia, kun PAT toimii vielä 1.12.2026 asti

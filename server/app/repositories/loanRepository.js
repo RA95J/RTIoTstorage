@@ -55,7 +55,7 @@ exports.getUserLoans = async (req, res) => {
                 attributes: ['id', 'started_at', 'note'],
                 include: [{
                     model: LoanProduct,
-                    attributes: ['quantity'],
+                    attributes: ['quantity', 'total_quantity'],
                     include: [{
                         model: Product,
                         attributes: ['id', 'name']
@@ -84,6 +84,7 @@ exports.getUserLoans = async (req, res) => {
             productId: loan.LoanProducts?.map(lp => lp.Product?.id) || [],
             productName: loan.LoanProducts?.map(lp => lp.Product?.name) || [],
             amount: loan.LoanProducts?.map(lp => lp.quantity) || [],
+            totalQuantity: loan.LoanProducts?.map(lp => lp.total_quantity) || [],
             note: loan.note,
             startDate: loan.started_at
         }));

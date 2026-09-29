@@ -20,6 +20,10 @@ LoanProduct.init({
         type: DataTypes.INTEGER,
         allowNull: false,
     },
+    total_quantity: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+    }
 
 }, {
     sequelize, // your Sequelize instance

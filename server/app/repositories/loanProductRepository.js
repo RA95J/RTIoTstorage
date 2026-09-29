@@ -14,6 +14,7 @@ exports.addLoanProduct= async (req, res) => {
             loan_id : loanId,
             product_id : productId,
             quantity : quantity,
+            total_quantity: quantity,
         });
 
         res.status(201).send({ message: "New loaned product created successfully", loanedProduct });
