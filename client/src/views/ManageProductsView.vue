@@ -66,6 +66,7 @@ const resetForm = () => {
 
 const saveProduct = async () => {
   message.value = ''
+  const wasEditing = isEditing.value
 
   const payload = {
     name: form.value.name,
@@ -109,7 +110,11 @@ const saveProduct = async () => {
     }
 
     await loadProducts()
-    resetForm()
+    if (wasEditing) {
+      window.alert('Product updated successfully')
+    } else {
+      resetForm()
+    }
   } catch (error) {
     message.value = error.message
   }
@@ -162,8 +167,11 @@ const getCategoryName = (categoryId) => {
   return category ? category.name : '-'
 }
 
-const getShelfLabel = (shelfId) => {
-  const shelf = shelves.value.find(s => s.id === shelfId)
+const getShelfLabel = (product) => {
+  const shelfProduct = product.ShelfProducts?.[0]
+  const shelf = shelfProduct?.Shelf ?? shelves.value.find(
+    item => Number(item.id) === Number(shelfProduct?.shelf_id ?? product.shelf_id)
+  )
   return shelf ? `${shelf.location} / ${shelf.shelf_space}` : '-'
 }
 </script>
@@ -261,7 +269,7 @@ const getShelfLabel = (shelfId) => {
             class="secondary-btn"
             @click="resetForm"
           >
-            Cancel
+            Clear
           </button>
         </div>
       </form>
@@ -293,7 +301,7 @@ const getShelfLabel = (shelfId) => {
             <td data-label="Manufacturer">{{ product.manufacturer }}</td>
             <td data-label="Hyperlink">{{ product.hyperlink || '-' }}</td>
             <td data-label="Category">{{ getCategoryName(product.category_id) }}</td>
-            <td data-label="Shelf">{{ getShelfLabel(product.shelf_id) }}</td>
+            <td data-label="Shelf">{{ getShelfLabel(product) }}</td>
             <td data-label="Quantity">{{ product.quantity ?? 0 }}</td>
             <td class="actions">
               <button class="edit-btn" @click="editProduct(product)">
