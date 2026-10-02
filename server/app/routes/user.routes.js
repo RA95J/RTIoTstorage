@@ -1,6 +1,9 @@
 const express = require('express');
+//const {requireAuth, requireRole} = require('../middlewares/authMiddleware');
 const {findAllUsers, findUsersLoans, createUser, updateUser, deleteUser} = require('../repositories/userRepository');
 const router = express.Router();
+
+//router.use(requireAuth, requireRole('admin'))
 
 router.get('/', findAllUsers);
 

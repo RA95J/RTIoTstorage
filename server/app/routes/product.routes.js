@@ -1,7 +1,25 @@
 const express = require('express');
 const router = express.Router();
-const ProductRepository = require('../repositories/productRepository');
+//const ProductRepository = require('../repositories/productRepository');
+const {findAllProducts,findByProductId, searchByProductName, createProduct, updateProduct, updateQuantity, deleteProduct} = require('../repositories/productRepository');
 
+
+router.get('/', findAllProducts);
+
+router.get('/:id', findByProductId);
+
+router.get('search/:name', searchByProductName);
+
+//router.get('/:id/shelves')
+
+router.post('/', createProduct);
+
+router.put('/:id', updateProduct);
+
+router.put('/updqty/:id', updateQuantity);
+
+router.delete('/:id', deleteProduct);
+/*
 router.get('/', async (req, res) => {
     try {
         const products = await ProductRepository.getAll();
@@ -90,5 +108,5 @@ router.delete('/:id', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
-
+*/
 module.exports = router;

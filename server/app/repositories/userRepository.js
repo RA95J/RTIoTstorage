@@ -44,7 +44,7 @@ exports.findUsersLoans = async (req, res) => {
 
 exports.createUser = async (req, res) => {
   try {
-    const { username, email, password, role } = req.body
+    const { username, email, password, role } = req.body;
 
     const user = await User.create({
       username,
@@ -87,15 +87,15 @@ exports.updateUser = async (req, res) => {
 
 exports.deleteUser = async (req, res) => {
   try {
-    const id = req.params.id
-    const user = await User.findByPk(id)
+    const id = req.params.id;
+    const user = await User.findByPk(id);
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' })
     }
 
-    await user.destroy()
-    res.status(200).json({ message: 'User deleted' })
+    await user.destroy();
+    res.status(200).json({ message: 'User deleted' });
   } catch (error) {
     res.status(500).json({ message: 'ERROR DELETING USER: ' + error.message })
   }

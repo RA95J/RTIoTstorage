@@ -69,6 +69,7 @@
 // start();
 
 const express = require("express");
+//const session = require('express-session')
 const bodyParser = require("body-parser");
 const cors = require("cors");
 
@@ -91,19 +92,41 @@ require('./app/models/associations'); // Ensure associations are set up
 
 require('dotenv').config();
 
-
 const app = express();
 const PORT = process.env.PORT || 8080;
 
 // CORS setup
 var corsOptions = {
-  origin: "http://localhost:8081"
+  origin: "http://localhost:8081",
+  credentials: true,
 };
 app.use(cors(corsOptions));
+
+// app.use(session({
+//   name: 'sid',
+//   secret: process.env.SESSION_SECRET,
+//   store: new MySQLStore({}, pool),
+//   resave: false,
+//   saveUninitialized: false,
+//   rolling: true,                        // sliding expiration
+//   cookie: {
+//     httpOnly: true,
+//     secure: process.env.NODE_ENV === 'production',
+//     sameSite: 'lax',                    // see question below
+//     maxAge: 1000 * 60 * 60 * 24 * 30,   // 30 days
+//   },
+// }));
+
+
+
+
 
 // Middleware
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
+
+// app.use('api/admin', require())
+// app.use('api/profile')
 
 // Simple route
 app.get("/", (req, res) => {
