@@ -1,8 +1,4 @@
 const { ShelfProduct, Product, Shelf } = require('../models/associations');
-const { fn, col } = require('sequelize');
-
-
-const { ShelfProduct, Product, Shelf } = require('../models/associations');
 
 exports.addProductToShelf = async (req, res) => {
     try {

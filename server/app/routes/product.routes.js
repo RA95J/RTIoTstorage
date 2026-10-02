@@ -3,12 +3,12 @@ const router = express.Router();
 //const ProductRepository = require('../repositories/productRepository');
 const {findAllProducts,findByProductId, searchByProductName, createProduct, updateProduct, updateQuantity, deleteProduct} = require('../repositories/productRepository');
 
+router.get('/search', searchByProductName);
 
 router.get('/', findAllProducts);
 
 router.get('/:id', findByProductId);
 
-router.get('search/:name', searchByProductName);
 
 //router.get('/:id/shelves')
 
