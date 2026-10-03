@@ -17,8 +17,8 @@ exports.findAllProducts = async (req, res) => {
                 include: [
                     'name',
                     'part_number',
-                    'hyperlink',
                     'manufacturer',
+                    'hyperlink',
                     'quantity',
                 ],
             },
