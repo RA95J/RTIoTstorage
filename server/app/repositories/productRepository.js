@@ -38,9 +38,10 @@ exports.findAllProducts = async (req, res) => {
             ],
         });
 
-        res.status(200).send({ products });
+        //res.status(200).send(products);
+        res.status(200).json(products);
     } catch (error) {
-        res.status(500).send({ message: "ERROR FETCHING PRODUCTS: " + error.message });
+        res.status(500).json({ message: "ERROR FETCHING PRODUCTS: " + error.message });
     }
 };
 
@@ -57,9 +58,9 @@ exports.findByProductId = async (req, res) => {
             return res.status(404).send({ message: "Product not found" });
         }
 
-        res.status(200).send({ product });
+        res.status(200).json(product);
     } catch (error) {
-        res.status(500).send({ message: "ERROR FETCHING PRODUCT: " + error.message });
+        res.status(500).json({ message: "ERROR FETCHING PRODUCT: " + error.message });
     }
 };
 
@@ -78,9 +79,9 @@ exports.searchByProductName = async (req, res) => {
             },
         });
 
-        res.status(200).send({ products });
+        res.status(200).json(products);
     } catch (error) {
-        res.status(500).send({ message: "ERROR SEARCHING PRODUCTS: " + error.message });
+        res.status(500).json({ message: "ERROR SEARCHING PRODUCTS: " + error.message });
     }
 };
 
@@ -113,9 +114,9 @@ exports.createProduct = async (req, res) => {
         // Respond with the created product, including its shelf information
         const createdProduct = await Product.findByPk(product.id, { include: includeShelfId });
 
-        res.status(201).send({ message: "New product created successfully", product: createdProduct });
+        res.status(201).json({ message: "New product created successfully", product: createdProduct });
     } catch (error) {
-        res.status(500).send({ message: "ERROR CREATING PRODUCT: " + error.message });
+        res.status(500).json({ message: "ERROR CREATING PRODUCT: " + error.message });
     }
 };
 
@@ -129,7 +130,7 @@ exports.updateProduct = async (req, res) => {
 
         const existingProduct = await Product.findByPk(id);
         if (!existingProduct) {
-            return res.status(404).send({ message: "Product not found" });
+            return res.status(404).json({ message: "Product not found" });
         }
 
         await Product.update(
@@ -160,9 +161,9 @@ exports.updateProduct = async (req, res) => {
 
         const updatedProduct = await Product.findByPk(id, { include: includeShelfId });
 
-        res.status(200).send({ message: "Product updated successfully", product: updatedProduct });
+        res.status(200).json({ message: "Product updated successfully", product: updatedProduct });
     } catch (error) {
-        res.status(500).send({ message: "ERROR UPDATING PRODUCT: " + error.message });
+        res.status(500).json({ message: "ERROR UPDATING PRODUCT: " + error.message });
     }
 };
 
@@ -171,19 +172,19 @@ exports.updateQuantity = async (req, res) => {
         const { id } = req.params;
         const { quantity } = req.body; // Positive adds, negative subtracts
         if (!id || typeof quantity !== 'number') {
-            return res.status(400).send({ message: "Missing required fields: id, quantity (number)" });
+            return res.status(400).json({ message: "Missing required fields: id, quantity (number)" });
         }
 
         const product = await Product.findByPk(id);
         if (!product) {
-            return res.status(404).send({ message: "Product wasn't found!" });
+            return res.status(404).json({ message: "Product wasn't found!" });
         }
 
         const newQuantity = product.quantity + quantity;
 
         // Make sure the quantity doesn't go negative
         if (newQuantity < 0) {
-            return res.status(400).send({ message: "Quantity cannot be negative!" });
+            return res.status(400).json({ message: "Quantity cannot be negative!" });
         }
 
         await Product.update(
@@ -195,9 +196,9 @@ exports.updateQuantity = async (req, res) => {
 
         product.quantity = newQuantity;
 
-        res.status(200).send({ message: "Quantity updated successfully", product });
+        res.status(200).json({ message: "Quantity updated successfully", product });
     } catch (error) {
-        res.status(500).send({ message: "ERROR UPDATING QUANTITY: " + error.message });
+        res.status(500).json({ message: "ERROR UPDATING QUANTITY: " + error.message });
     }
 };
 
@@ -205,7 +206,7 @@ exports.deleteProduct = async (req, res) => {
     try {
         const { id } = req.params;
         if (!id) {
-            return res.status(400).send({ message: "Missing required fields: id" });
+            return res.status(400).json({ message: "Missing required fields: id" });
         }
 
         // Remove shelf links first, then the product itself
@@ -218,12 +219,12 @@ exports.deleteProduct = async (req, res) => {
         });
 
         if (deletedCount === 0) {
-            return res.status(404).send({ message: "Product not found" });
+            return res.status(404).json({ message: "Product not found" });
         }
 
-        res.status(200).send({ message: "Product deleted successfully" });
+        res.status(200).json({ message: "Product deleted successfully" });
     } catch (error) {
-        res.status(500).send({ message: "ERROR DELETING PRODUCT: " + error.message });
+        res.status(500).json({ message: "ERROR DELETING PRODUCT: " + error.message });
     }
 };
 
@@ -260,13 +261,13 @@ exports.deleteProduct = async (req, res) => {
 //         ],
 //         //group: ['Product.id', 'Shelf.id'] // Ryhmitellään tuotteet, hyllyt ja shelf_id:t
 //         });
-//         return res.status(200).send(products);
+//         return res.status(200).json(products);
 //     } catch (error) {
 //         res.status(500).send({message: "ERROR FINDING PRODUCTS: " + error.message});
 //     }
 // }
 
-
+// Mansikka on hyvää koska se on Mansikka, nam Mansikka.
 
 // exports.deleteProduct = async (req, res) => {
 //   try {

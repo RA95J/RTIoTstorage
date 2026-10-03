@@ -4,9 +4,9 @@ exports.getAllCategories = async (req, res) => {
     try {
         const categories = await Category.findAll();
 
-        res.status(200).send({ categories });
+        res.status(200).json(categories);
     } catch (error) {
-        res.status(500).send({ message: "ERROR FETCHING CATEGORIES: " + error.message });
+        res.status(500).json({ message: "ERROR FETCHING CATEGORIES: " + error.message });
     }
 };
 
@@ -16,12 +16,12 @@ exports.getCategoryById = async (req, res) => {
 
         const category = await Category.findByPk(id);
         if (!category) {
-            return res.status(404).send({ message: "Category not found" });
+            return res.status(404).json({ message: "Category not found" });
         }
 
-        res.status(200).send({ category });
+        res.status(200).json(category);
     } catch (error) {
-        res.status(500).send({ message: "ERROR FETCHING CATEGORY: " + error.message });
+        res.status(500).json({ message: "ERROR FETCHING CATEGORY: " + error.message });
     }
 };
 
@@ -30,7 +30,7 @@ exports.createCategory = async (req, res) => {
         // Ensure that all required fields are present in the request body
         const { name, parent_id } = req.body;
         if (!name) {
-            return res.status(400).send({ message: "Missing required fields: name" });
+            return res.status(400).json({ message: "Missing required fields: name" });
         }
 
         // Create a new category entry
@@ -40,9 +40,9 @@ exports.createCategory = async (req, res) => {
         });
 
         // Respond with the created category information
-        res.status(201).send({ message: "New category created successfully", category });
+        res.status(201).json({ message: "New category created successfully", category });
     } catch (error) {
-        res.status(500).send({ message: "ERROR CREATING CATEGORY: " + error.message });
+        res.status(500).json({ message: "ERROR CREATING CATEGORY: " + error.message });
     }
 };
 
@@ -51,17 +51,17 @@ exports.updateCategory = async (req, res) => {
         const { id } = req.params;
         const { name, parent_id } = req.body;
         if (!name && parent_id === undefined) {
-            return res.status(400).send({ message: "Nothing to update: provide name or parent_id" });
+            return res.status(400).json({ message: "Nothing to update: provide name or parent_id" });
         }
 
         // A category can't be its own parent
         if (parent_id !== undefined && parent_id !== null && String(parent_id) === String(id)) {
-            return res.status(400).send({ message: "A category cannot be its own parent" });
+            return res.status(400).json({ message: "A category cannot be its own parent" });
         }
 
         const existingCategory = await Category.findByPk(id);
         if (!existingCategory) {
-            return res.status(404).send({ message: "Category not found" });
+            return res.status(404).json({ message: "Category not found" });
         }
 
         await Category.update(
@@ -73,9 +73,9 @@ exports.updateCategory = async (req, res) => {
 
         const category = await Category.findByPk(id);
 
-        res.status(200).send({ message: "Category updated successfully", category });
+        res.status(200).json({ message: "Category updated successfully", category });
     } catch (error) {
-        res.status(500).send({ message: "ERROR UPDATING CATEGORY: " + error.message });
+        res.status(500).json({ message: "ERROR UPDATING CATEGORY: " + error.message });
     }
 };
 
@@ -89,12 +89,12 @@ exports.deleteCategory = async (req, res) => {
         });
 
         if (deletedCount === 0) {
-            return res.status(404).send({ message: "Category not found" });
+            return res.status(404).json({ message: "Category not found" });
         }
 
-        res.status(200).send({ message: "Category deleted successfully" });
+        res.status(200).json({ message: "Category deleted successfully" });
     } catch (error) {
-        res.status(500).send({ message: "ERROR DELETING CATEGORY: " + error.message });
+        res.status(500).json({ message: "ERROR DELETING CATEGORY: " + error.message });
     }
 };
 
@@ -107,12 +107,12 @@ exports.getCategoryWithProducts = async (req, res) => {
         });
 
         if (!category) {
-            return res.status(404).send({ message: "Category not found" });
+            return res.status(404).json({ message: "Category not found" });
         }
 
-        res.status(200).send({ category });
+        res.status(200).json(category);
     } catch (error) {
-        res.status(500).send({ message: "ERROR FETCHING CATEGORY PRODUCTS: " + error.message });
+        res.status(500).json({ message: "ERROR FETCHING CATEGORY PRODUCTS: " + error.message });
     }
 };
 
@@ -128,12 +128,12 @@ exports.getCategoryHierarchy = async (req, res) => {
         });
 
         if (!category) {
-            return res.status(404).send({ message: "Category not found" });
+            return res.status(404).json({ message: "Category not found" });
         }
 
-        res.status(200).send({ category });
+        res.status(200).json(category);
     } catch (error) {
-        res.status(500).send({ message: "ERROR FETCHING CATEGORY HIERARCHY: " + error.message });
+        res.status(500).json({ message: "ERROR FETCHING CATEGORY HIERARCHY: " + error.message });
     }
 };
 
