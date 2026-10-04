@@ -1,5 +1,56 @@
 const { Shelf, Product } = require('../models/associations');
 
+exports.getAllShelves = async (req, res) => {
+    try {
+        const shelves = await Shelf.findAll();
+        res.status(200).json(shelves);
+    } catch (error) {
+        res.status(500).json({message : "ERROR FINDING SHELVES: " + error.message});
+    }
+}
+
+exports.getShelfById = async (req, res) => {
+    const {shelfId} = req.params.id;
+    try {
+        const shelf = await Shelf.findByPk(shelfId);
+        res.status(200).json(shelf)
+    } catch (error) {
+        res.status(500).json({message: `ERROR FINDING THE SHELF ${shelfId}: ` + error.message});
+    }
+}
+
+exports.createShelf = async (req, res) => {
+    try {
+        const {location, shelf_space} = req.body;
+        const shelf = await Shelf.create({
+            location,
+            shelf_space
+    });
+        res.status(201).json({message: 'Shelf created', shelf});
+    } catch (error) {
+        res.status(500).json({message : "ERROR CREATING SHELF: " + error.message});
+    }
+}
+
+exports.updateShelf = async (req, res) => {
+    try {
+        const id = req.params.id;
+        const {location, shelf_space} = req.body;
+        const shelf = await Shelf.findByPk(id);
+        if (!shelf) {
+            return res.status(404).json({ message: 'Shelf not found' });
+        }
+        shelf.location = location ?? shelf.location;
+        shelf.shelf_space = shelf_space ?? shelf.shelf_space;
+
+        await shelf.save();
+
+        res.status(200).json({message: 'Shelf updated', shelf});
+    } catch (error) {
+        res.status(500).json({message : "ERROR UPDATING SHELF: " + error.message});
+    }
+}
+
 const ShelfRepository = {
     async getAll() {
         return await Shelf.findAll();

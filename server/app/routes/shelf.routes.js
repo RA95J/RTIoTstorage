@@ -1,7 +1,22 @@
 // Routes to select, search, update, add, delete shelves
 const express = require('express');
 const router = express.Router();
-const ShelfRepository = require('../repositories/shelfRepository');
+const {getAllShelves, getShelfById, createShelf} = require('../repositories/shelfRepository');
+/*
+
+
+
+*/ 
+
+router.get('/', gatAllShelves);
+
+router.get('/:id', getShelfById);
+
+router.post('/', createShelf);
+
+router.put('/:id', updateShelf);
+
+router.delete('/:id', deleteShelf);
 
 router.get('/', async (req, res) => {
     try {
