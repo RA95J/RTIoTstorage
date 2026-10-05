@@ -148,7 +148,7 @@ const makeLoan = async () => {
       await axios.post('/api/loanproduct', loanProductData);
       
       // Päivitä tuotteen hyllymäärä tässä tarvittaessa
-      await axios.put(`/api/products/updquantity/${item.product_id}`, {
+      await axios.put(`/api/products/updqty/${item.product_id}`, {
         quantity: -item.quantity, // Vähennetään hyllymäärää
       });
 
@@ -160,7 +160,7 @@ const makeLoan = async () => {
     cart.value = [];
     alert('Laina luotu onnistuneesti!');
   }catch(error){
-    console.log('VIRHE lainan luomisen aikana: ', error);
+    console.log('VIRHE lainan luomisen aikana :-): ', error);
     alert('Lainan luominen epäonnistui. Tarkista konsoli virheilmoituksista: ');
   }
 }

@@ -1,7 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const ShelfProductRepository = require('../repositories/shelfProductRepository');
+//const ShelfProductRepository = require('../repositories/shelfProductRepository');
 
+const { getAllProductsAndShelves, addProductToShelf, getByProductAndShelf, removeProductFromShelf, getShelfProducts,} = require('../repositories/shelfProductRepository');
+
+router.get('/', getAllProductsAndShelves);
+
+router.post('/', addProductToShelf);
+
+router.delete('/:productId/:shelfId', removeProductFromShelf);
+
+
+module.exports = router;
+/*
 router.get('/', async (req, res) => {
     try {
         const rows = await ShelfProductRepository.getAll();
@@ -91,3 +102,4 @@ router.delete('/', async (req, res) => {
 });
 
 module.exports = router;
+*/

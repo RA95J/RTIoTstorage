@@ -1,7 +1,24 @@
 const express = require('express');
 const router = express.Router();
-const CategoryRepository = require('../repositories/categoryRepository');
+// const CategoryRepository = require('../repositories/categoryRepository');
+const {getAllCategories, getCategoryById, createCategory, updateCategory, deleteCategory, getCategoryWithProducts, getCategoryHierarchy} = require('../repositories/categoryRepository');
 
+router.get('/', getAllCategories);
+
+router.get('/:id', getCategoryById);
+
+router.get('/:id/products', getCategoryWithProducts);
+
+router.get('/:id/tree', getCategoryHierarchy);
+
+router.post('/', createCategory);
+
+router.put('/:id', updateCategory);
+
+router.delete('/:id', deleteCategory);
+
+module.exports = router;
+/*
 router.get('/', async (req, res) => {
     try {
         const categories = await CategoryRepository.getAll();
@@ -10,6 +27,7 @@ router.get('/', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
+
 
 router.get('/:id', async (req, res) => {
     try {
@@ -79,5 +97,4 @@ router.delete('/:id', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
-
-module.exports = router;
+*/
