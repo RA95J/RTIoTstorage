@@ -1,4 +1,4 @@
-const { Shelf, Product } = require('../models/associations');
+const { Shelf, Product, ShelfProduct } = require('../models/associations');
 
 exports.getAllShelves = async (req, res) => {
     try {
@@ -10,12 +10,12 @@ exports.getAllShelves = async (req, res) => {
 }
 
 exports.getShelfById = async (req, res) => {
-    const {shelfId} = req.params.id;
     try {
-        const shelf = await Shelf.findByPk(shelfId);
+        const id = req.params.id;
+        const shelf = await Shelf.findByPk(id);
         res.status(200).json(shelf)
     } catch (error) {
-        res.status(500).json({message: `ERROR FINDING THE SHELF ${shelfId}: ` + error.message});
+        res.status(500).json({message: `ERROR FINDING THE SHELF ${id}: ` + error.message});
     }
 }
 
@@ -51,6 +51,26 @@ exports.updateShelf = async (req, res) => {
     }
 }
 
+exports.deleteShelf = async (req, res) => {
+    try {
+        const id = req.params.id;
+
+        const shelf = await Shelf.findByPk(id);
+        if(!shelf) {
+            return res.status(404).json({message: 'Shelf not found'});
+        }
+
+        await ShelfProduct.destroy({ where: { shelf_id: id } });
+
+        await shelf.destroy(id);
+
+        res.status(200).json({message: `Shelf id: ${id} deleted successfully`});
+        
+    } catch (error) {
+        res.status(500).json({message : "ERROR DELETING SHELF: " + error.message});
+    }
+}
+/*
 const ShelfRepository = {
     async getAll() {
         return await Shelf.findAll();
@@ -77,7 +97,7 @@ const ShelfRepository = {
             where: { id }
         });
     },
-
+*/
 //     async getWithProducts(id) {
 //         return await Shelf.findByPk(id, {
 //             include: {
@@ -88,6 +108,6 @@ const ShelfRepository = {
 //             }
 //         });
 //     }
- };
+// };
 
-module.exports = ShelfRepository;
+// module.exports = ShelfRepository;

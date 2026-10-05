@@ -1,14 +1,14 @@
 // Routes to select, search, update, add, delete shelves
 const express = require('express');
 const router = express.Router();
-const {getAllShelves, getShelfById, createShelf} = require('../repositories/shelfRepository');
+const {getAllShelves, getShelfById, createShelf, updateShelf, deleteShelf} = require('../repositories/shelfRepository');
 /*
 
 
 
 */ 
 
-router.get('/', gatAllShelves);
+router.get('/', getAllShelves);
 
 router.get('/:id', getShelfById);
 
@@ -18,6 +18,8 @@ router.put('/:id', updateShelf);
 
 router.delete('/:id', deleteShelf);
 
+module.exports = router;
+/*
 router.get('/', async (req, res) => {
     try {
         const shelves = await ShelfRepository.getAll();
@@ -38,6 +40,8 @@ router.get('/:id', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
+
+
 
 // router.get('/:id/products', async (req, res) => {
 //     try {
@@ -77,5 +81,4 @@ router.delete('/:id', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
-
-module.exports = router;
+*/
