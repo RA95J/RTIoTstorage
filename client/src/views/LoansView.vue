@@ -75,22 +75,6 @@ const error = ref('')
 //TODO: vaihda user id kirjautuneen käyt. mukaan
 const userId = 2 //localStorage.getItem('userId')
 
-// const fetchUserLoans = async () => {
-//   try {
-//     if (!userId) {
-//       error.value = 'Käyttäjän id puuttuu.'
-//       return
-//     }
-
-//     const res = await axios.get(`/api/loan/${userId}`)
-//     loans.value = res.data
-//   } catch (err) {
-//     console.error('Virhe käyttäjän lainojen haussa:', err)
-//     error.value = err.response?.data?.message || 'Lainojen haku epäonnistui.'
-//   } finally {
-//     loading.value = false
-//   }
-// }
 
 
 // TODO: kun admin vailitsee kaikki käyttäjät silloin ota tämä funktio touhuun
@@ -127,17 +111,6 @@ const formatDate = (dateString) => {
   return new Date(dateString).toLocaleString('fi-FI')
 }
 
-// const increaseQuantity = (loan, index) => {
-//   if (loan.returnAmount[index] < loan.amount[index]) {
-//     loan.returnAmount[index] += 1;
-//   }
-// };
-
-// const decreaseQuantity = (loan, index) => {
-//   if (loan.returnAmount[index] > 0) {
-//     loan.returnAmount[index] -= 1;
-//   }
-// };
 
 
 const validateQuantity = (loan, index) => {
