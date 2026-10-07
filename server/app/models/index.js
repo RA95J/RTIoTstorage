@@ -12,6 +12,7 @@ const sequelize = new Sequelize(dbConfig.database, dbConfig.user, dbConfig.passw
     host: dbConfig.host,
     dialect: "mysql",
     operatorAliases: false,
+    logging: false,
 
     pool: {
         max: 5,
