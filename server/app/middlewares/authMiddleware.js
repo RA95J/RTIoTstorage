@@ -8,4 +8,4 @@ const requireAuth = (req, res, next) =>
 const requireRole = (...roles) => (req, res, next) =>
   roles.includes(req.session.role) ? next() : res.sendStatus(403);
 
-export default { requireAuth, requireRole};
+module.exports = { requireAuth, requireRole};
