@@ -35,25 +35,32 @@
           </div>
 
           <div class="products">
-            <h3>Products in this loan</h3>
-            <ul v-if="loan.productName.length > 0">
-              <li v-for="(name, index) in loan.productName" :key="`${loan.loanId}-${index}`">
-                <span class="product-name">{{ name }}</span>
-                <span class="quantity-label">{{ loan.totalQuantity[index]-loan.amount[index] }} / {{loan.totalQuantity[index]}} returned</span>
-                <label class="return-input">
-                  <span>Return</span>
-                  <input
-                    type="number"
-                    v-model.number="loan.returnAmount[index]"
-                    :min="0"
-                    :max="loan.amount[index]"
-                    @input="validateQuantity(loan, index)"
-                  />
-                </label>
-              </li>
-            </ul>
-            <p v-else class="muted">No products in this loan.</p>
-          </div>
+              <h3>Products in this loan</h3>
+              <ul v-if="loan.productName.length > 0" class="product-list">
+                <li
+                  v-for="(name, index) in loan.productName"
+                  :key="`${loan.loanId}-${index}`"
+                  class="product-row"
+                >
+                  <span class="product-name">{{ name }}</span>
+                  <span class="shelf-info">Location: {{ loan.shelfLocation[index] || '-' }}, Shelf: {{ loan.shelfSpace[index] || '-' }}</span>
+                  <span class="quantity-label">{{ loan.totalQuantity[index] - loan.amount[index] }} / {{ loan.totalQuantity[index] }} returned</span>
+
+                  <label class="return-input">
+                    <span>Return</span>
+                    <input
+                      type="number"
+                      v-model.number="loan.returnAmount[index]"
+                      :min="0"
+                      :max="loan.amount[index]"
+                      @input="validateQuantity(loan, index)"
+                    />
+                  </label>
+
+                </li>
+              </ul>
+              <p v-else class="muted">No products in this loan.</p>
+            </div>
           <button class="primary-button" @click="returnLoan(loan)">Return selected products</button>
         </div>
       </div>
@@ -354,8 +361,13 @@ input {
   }
 
   li {
-    grid-template-columns: 1fr auto;
-  }
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid #e5ecef;
+}
 
   .quantity-label {
     grid-column: 1;
@@ -365,5 +377,41 @@ input {
     grid-column: 2;
     grid-row: 1 / span 2;
   }
+}
+
+.product-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.product-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.product-name {
+  text-align: left;
+}
+
+.shelf-info {
+  text-align: center;
+}
+
+.quantity-label {
+  text-align: right;
+}
+
+.return-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.return-input input {
+  width: 70px;
 }
 </style>
