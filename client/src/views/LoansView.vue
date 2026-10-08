@@ -63,17 +63,19 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
-
+//import axios from 'axios'
+import api from '../api'
+import getUserInfo from '../helpers'
 const loans = ref([])
 const loading = ref(true)
 const error = ref('')
+const user = ref(null)
 
 
 
 // Vaihda tämä siihen tapaan, jolla tallennat kirjautuneen käyttäjän
 //TODO: vaihda user id kirjautuneen käyt. mukaan
-const userId = 2 //localStorage.getItem('userId')
+//const userId = 2 //localStorage.getItem('userId')
 
 // const fetchUserLoans = async () => {
 //   try {
@@ -82,7 +84,7 @@ const userId = 2 //localStorage.getItem('userId')
 //       return
 //     }
 
-//     const res = await axios.get(`/api/loan/${userId}`)
+//     const res = await axios.get(`/loan/${userId}`)
 //     loans.value = res.data
 //   } catch (err) {
 //     console.error('Virhe käyttäjän lainojen haussa:', err)
@@ -95,31 +97,25 @@ const userId = 2 //localStorage.getItem('userId')
 
 // TODO: kun admin vailitsee kaikki käyttäjät silloin ota tämä funktio touhuun
 const loadAllLoans = async () => {
-  const res = await fetch('/api/loan')
+  const res = await api.get('/loan')
   loans.value = await res.json()
 }
 
-const fetchUserLoans = async (userId) => {
+const fetchUserLoans = async () => {
   try {
-    if (!userId) {
-      error.value = 'Käyttäjän ID puuttuu.';
-      return;
-    }
+    const res = await api.get('/loan/mine')
+    loans.value = res.data
 
-    const res = await axios.get(`/api/loan/${userId}`);
-    loans.value = res.data;
-
-    // Alustetaan returnAmount jokaiselle tuotteelle
     loans.value.forEach(loan => {
-      loan.returnAmount = new Array(loan.productName.length).fill(0);
-    });
+      loan.returnAmount = new Array(loan.productName.length).fill(0)
+    })
   } catch (err) {
-    console.error('Virhe käyttäjän lainojen haussa:', err);
-    error.value = err.response?.data?.message || 'Lainojen haku epäonnistui.';
+    console.error('Virhe käyttäjän lainojen haussa:', err)
+    error.value = err.response?.data?.message || 'Lainojen haku epäonnistui.'
   } finally {
-    loading.value = false;
+    loading.value = false
   }
-};
+}
 
 
 const formatDate = (dateString) => {
@@ -161,7 +157,7 @@ const returnLoan = async (loan) => {
       }
     })
 
-    await axios.put('/api/loanproduct/return', {
+    await api.put('/loanproduct/return', {
       loanId: loan.loanId,
       updates
     })
@@ -171,12 +167,14 @@ const returnLoan = async (loan) => {
     console.error('Error returning loan:', error)
   }
 
-  fetchUserLoans(userId)
+  fetchUserLoans()
 }
 
 
-onMounted(() => {
-  fetchUserLoans(userId)
+onMounted(async () => {
+  user.value = await getUserInfo()
+  if (!user.value) return        // not logged in
+  await fetchUserLoans()
 })
 </script>
 

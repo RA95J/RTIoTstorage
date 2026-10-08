@@ -8,7 +8,7 @@ import ManageProductsView from '../views/ManageProductsView.vue'
 
 const routes = [
   {
-    path: '/',
+    path: '/login',
     component: LoginView
   },
   {
@@ -45,7 +45,8 @@ const routes = [
     meta: { requiresAuth: true,
       roles: ['admin']
      }
-  }
+  },
+  { path: '/:pathMatch(.*)*', redirect: '/login' }
 ]
 
 const router = createRouter({

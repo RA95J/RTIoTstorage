@@ -1,7 +1,7 @@
 <script setup lang="js">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-
+import api from '../api'
 const router = useRouter()
 
 const user = computed(() => JSON.parse(localStorage.getItem('user') || 'null'))
@@ -9,14 +9,11 @@ const user = computed(() => JSON.parse(localStorage.getItem('user') || 'null'))
 const isAdmin = computed(() => user.value?.role === 'admin')
 const isUser = computed(() => user.value?.role === 'user')
 
-const logout = () => {
-  localStorage.removeItem('user')
-  localStorage.removeItem('userId')
-  localStorage.removeItem('role')
-
+const logout = async () => {
+  await api.post('/auth/logout')
+  localStorage.clear()
   window.dispatchEvent(new Event('storage'))
-
-  router.push('/')
+  router.push('/login')
 }
 
 </script>

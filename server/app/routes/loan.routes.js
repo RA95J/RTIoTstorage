@@ -1,12 +1,18 @@
 // Lainan routesit
-
+// Kakki kirjautuneet käyttäjät pystyvät käyttämään näitä reittejä
 const express = require('express');
-const {createLoan, getUserLoans, getAllLoans} = require('../repositories/loanRepository');
+const {createLoan, getUserLoans, getAllLoans, getMyLoans} = require('../repositories/loanRepository');
+const {requireAuth, requireRole} = require('../middlewares/authMiddleware');
 const router = express.Router();
 
-router.get('/', getAllLoans)
+router.use(requireAuth);
 
-router.get('/:id', getUserLoans)
+//Käyttäjä pystyy hakemaan omat lainat
+router.get('/mine', getMyLoans);
+//Paitsi admin voi hakemaan kaikki lainat
+router.get('/', requireRole('admin'), getAllLoans)
+
+router.get('/:id', requireRole('admin'), getUserLoans)
 
 router.post('/', createLoan);
 

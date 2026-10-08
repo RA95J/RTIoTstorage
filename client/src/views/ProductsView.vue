@@ -1,40 +1,39 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import axios from 'axios';
-
+//import axios from 'axios';
+import api from '../api'
+import getUserInfo from '../helpers'
 const products = ref([])
 const categories = ref([])
 const selectedCategory = ref('')
 const searchText = ref('')
 const cart = ref([])
 const showCart = ref(false)
-
+const user = ref(null)
 // tree-routen palauttamat category id:t
 const categoryTreeIds = ref([])
 
 const loadProducts = async () => {
-  const productRes = await fetch('/api/products')
-  products.value = await productRes.json()
+  const res = await api.get('/products')
+  products.value = res.data
 }
 
-//Tässä haetaan tuotteet ja kategoriat backendistä kun komponentti latautuu
 onMounted(async () => {
-  // const productRes = await fetch('/api/products')
-  // products.value = await productRes.json()
-  loadProducts()
+  user.value = await getUserInfo()
+  await loadProducts()
 
-  const categoryRes = await fetch('/api/categories')
-  categories.value = await categoryRes.json()
+  const categoryRes = await api.get('/categories')
+  categories.value = categoryRes.data
 })
 
-// käyttää backendin /api/categories/:id/tree routea
+// käyttää backendin /categories/:id/tree routea
 const loadCategoryTree = async (categoryId) => {
   if (!categoryId) {
     categoryTreeIds.value = []
     return
   }
 
-  const res = await fetch(`/api/categories/${categoryId}/tree`)
+  const res = await api.get(`/categories/${categoryId}/tree`)
   const data = await res.json()
 
   if (!res.ok) {
@@ -124,15 +123,16 @@ const filteredProducts = computed(() => {
 // Tässä käyttäjä on vakiona 2 Pasi Kaunisto ja note on valmiina, TODO: Se pitäisi pystyä laittamaan itse käyttäjän
 const makeLoan = async () => {
   try {
+    console.log(' ZZZ USER ID: ', user.value.id)
      const loanData = {
-      userId: 2,
+      userId: user.value.id,
       note: 'TEST Loan from user 2',
       active: true
      };
 
 
     // POST-pyyntö lainan luomiseksi
-    const loanResponse = await axios.post('/api/loan', loanData);
+    const loanResponse = await api.post('/loan', loanData);
     const loanId = loanResponse.data.loan.id; // Oletetaan, että API palauttaa lainan ID:n
 
 
@@ -145,10 +145,10 @@ const makeLoan = async () => {
       };
 
       // POST-pyyntö lainatuotteen lisäämiseksi
-      await axios.post('/api/loanproduct', loanProductData);
+      await api.post('/loanproduct', loanProductData);
       
       // Päivitä tuotteen hyllymäärä tässä tarvittaessa
-      await axios.put(`/api/products/updqty/${item.product_id}`, {
+      await api.put(`/products/updqty/${item.product_id}`, {
         quantity: -item.quantity, // Vähennetään hyllymäärää
       });
 

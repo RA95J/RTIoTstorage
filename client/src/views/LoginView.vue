@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
-
+//import axios from 'axios'
+import api from '../api'
 const router = useRouter()
 
 const username = ref('')
@@ -15,7 +15,7 @@ const login = async () => {
   loading.value = true
 
   try {
-    const res = await axios.post('/api/auth/login', {
+    const res = await api.post('/auth/login', {
       username: username.value,
       password: password.value
     })
