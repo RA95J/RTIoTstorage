@@ -21,6 +21,8 @@ const Loan = require('../models/loanModel');
 const User = require('../models/userModel');
 const LoanProduct = require('../models/loanProductModel');
 const Product = require('../models/productModel');
+const ShelfProduct = require('../models/shelfProductModel');
+const Shelf = require('../models/shelfModel');
 
 exports.createLoan = async (req, res) => {
     try {
@@ -108,18 +110,32 @@ exports.getUserLoans = async (req, res) => {
         
         const result = await User.findOne({
             where: { id: userId },
+
             include: [{
                 model: Loan,
                 attributes: ['id', 'started_at', 'note'],
+
                 include: [{
                     model: LoanProduct,
                     attributes: ['quantity', 'total_quantity'],
+
                     include: [{
                         model: Product,
-                        attributes: ['id', 'name']
+                        attributes: ['id', 'name'],
+
+                        include: [{
+                            model: ShelfProduct,
+                            attributes: ['shelf_id'],
+
+                            include: [{
+                                model: Shelf,
+                                attributes: ['id', 'location', 'shelf_space']
+                            }]
+                        }]
                     }]
                 }]
             }],
+
             attributes: ['id', 'username']
         });
 
@@ -133,27 +149,39 @@ exports.getUserLoans = async (req, res) => {
             return res.status(200).json([]); // Palautetaan tyhjä lista, jos lainoja ei ole (ei välttämättä virhe)
         }
 
-        // 3. Muotoillaan tulokset
-        const loans = result.Loans.map(loan => ({
-            userId: result.id,
-            userName: result.username,
-            loanId: loan.id,
-            // Poimitaan tiedot LoanProducts-taulukosta
-            productId: loan.LoanProducts?.map(lp => lp.Product?.id) || [],
-            productName: loan.LoanProducts?.map(lp => lp.Product?.name) || [],
-            amount: loan.LoanProducts?.map(lp => lp.quantity) || [],
-            totalQuantity: loan.LoanProducts?.map(lp => lp.total_quantity) || [],
-            note: loan.note,
-            startDate: loan.started_at
-        }));
+       // 3. Muotoillaan tulokset
+const loans = result.Loans.map(loan => ({
+    userId: result.id,
+    userName: result.username,
+    loanId: loan.id,
 
-        // 4. Lähetetään vastaus
-        return res.status(200).json(loans);
+    // Poimitaan tiedot LoanProducts-taulukosta
+    productId: loan.LoanProducts?.map(lp => lp.Product?.id) || [],
+    productName: loan.LoanProducts?.map(lp => lp.Product?.name) || [],
+    amount: loan.LoanProducts?.map(lp => lp.quantity) || [],
+    totalQuantity: loan.LoanProducts?.map(lp => lp.total_quantity) || [],
 
-    } catch (error) {
-        console.error("ERROR FINDING USERS LOANS:", error);
-        return res.status(500).json({ message: "ERROR FINDING USERS LOANS: " + error.message });
-    }
+    shelfLocation: loan.LoanProducts?.map(lp => {
+        const shelf = lp.Product?.ShelfProducts?.[0]?.Shelf;
+        return shelf?.location || '-';
+    }) || [],
+
+    shelfSpace: loan.LoanProducts?.map(lp => {
+        const shelf = lp.Product?.ShelfProducts?.[0]?.Shelf;
+        return shelf?.shelf_space || '-';
+    }) || [],
+
+    note: loan.note,
+    startDate: loan.started_at
+}));
+
+// 4. Lähetetään vastaus
+return res.status(200).json(loans);
+
+} catch (error) {
+    console.error("ERROR FINDING USERS LOANS:", error);
+    return res.status(500).json({ message: "ERROR FINDING USERS LOANS: " + error.message });
+}
 };
 
 exports.getAllLoans = async (req, res) => {
