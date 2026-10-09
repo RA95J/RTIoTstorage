@@ -55,18 +55,40 @@ exports.getMyLoans = async (req, res) => {
 
         const result = await User.findOne({
             where: { id: userId },
+
             include: [{
                 model: Loan,
                 attributes: ['id', 'started_at', 'note'],
+
                 include: [{
                     model: LoanProduct,
                     attributes: ['quantity', 'total_quantity'],
+
+                    // Haetaan tuotteen perustiedot.
                     include: [{
                         model: Product,
-                        attributes: ['id', 'name']
+                        attributes: ['id', 'name'],
+
+                        // Haetaan tuotteen hyllyyn yhdistävän taulun tiedot.
+                        include: [{
+                            model: ShelfProduct,
+                            attributes: ['shelf_id'],
+
+                            // Haetaan varsinaisen hyllyn tiedot.
+                            include: [{
+                                model: Shelf,
+                                attributes: [
+                                    'id',
+                                    'location',
+                                    'shelf_space'
+                                ]
+                            }]
+                        }]
                     }]
                 }]
             }],
+
+            // Palautetaan käyttäjästä vain tarvittavat tiedot.
             attributes: ['id', 'username']
         });
 
@@ -90,6 +112,19 @@ exports.getMyLoans = async (req, res) => {
             productName: loan.LoanProducts?.map(lp => lp.Product?.name) || [],
             amount: loan.LoanProducts?.map(lp => lp.quantity) || [],
             totalQuantity: loan.LoanProducts?.map(lp => lp.total_quantity) || [],
+
+            shelfLocation: loan.LoanProducts?.map(lp => {
+                
+                const shelf = lp.Product?.ShelfProducts?.[0]?.Shelf;
+                return shelf?.location || '-';
+            }) || [],
+
+            shelfSpace: loan.LoanProducts?.map(lp => {
+                const shelf = lp.Product?.ShelfProducts?.[0]?.Shelf;
+                return shelf?.shelf_space || '-';
+            }) || [],
+
+
             note: loan.note,
             startDate: loan.started_at
         }));
