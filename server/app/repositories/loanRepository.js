@@ -25,9 +25,9 @@ const Product = require('../models/productModel');
 exports.createLoan = async (req, res) => {
     try {
 
-        const userId = req.session.id; //vai re.session.userId
+        const userId = req.session.userId; //vai re.session.userId
         // Ensure that all required fields are present in the request body
-        const note = req.body;
+        const {note} = req.body;
         
         if (!userId) {
             return res.status(400).send({ message: "Missing required fields: userId" });
@@ -49,7 +49,7 @@ exports.createLoan = async (req, res) => {
 exports.getMyLoans = async (req, res) => {
     try {
         
-        const userId = req.session.id;
+        const userId = req.session.userId;
 
         const result = await User.findOne({
             where: { id: userId },
