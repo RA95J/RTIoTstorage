@@ -1,7 +1,7 @@
 // Lainan routesit
 // Kakki kirjautuneet käyttäjät pystyvät käyttämään näitä reittejä
 const express = require('express');
-const {createLoan, getUserLoans, getAllLoans, getMyLoans} = require('../repositories/loanRepository');
+const {createLoan, getUserLoans, getAllLoans, getMyLoans, updateLoanStatus} = require('../repositories/loanRepository');
 const {requireAuth, requireRole} = require('../middlewares/authMiddleware');
 const router = express.Router();
 
@@ -15,5 +15,7 @@ router.get('/', requireRole('admin'), getAllLoans)
 router.get('/:id', requireRole('admin'), getUserLoans)
 
 router.post('/', createLoan);
+
+router.patch('/:id/status', updateLoanStatus);
 
 module.exports = router;

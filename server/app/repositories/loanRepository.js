@@ -58,7 +58,7 @@ exports.getMyLoans = async (req, res) => {
 
             include: [{
                 model: Loan,
-                attributes: ['id', 'started_at', 'note'],
+                attributes: ['id', 'started_at', 'note', 'active'],
 
                 include: [{
                     model: LoanProduct,
@@ -107,6 +107,7 @@ exports.getMyLoans = async (req, res) => {
             userId: result.id,
             userName: result.username,
             loanId: loan.id,
+            active: loan.active,
             // Poimitaan tiedot LoanProducts-taulukosta
             productId: loan.LoanProducts?.map(lp => lp.Product?.id) || [],
             productName: loan.LoanProducts?.map(lp => lp.Product?.name) || [],
@@ -148,7 +149,7 @@ exports.getUserLoans = async (req, res) => {
 
             include: [{
                 model: Loan,
-                attributes: ['id', 'started_at', 'note'],
+                attributes: ['id', 'started_at', 'note', 'active'],
 
                 include: [{
                     model: LoanProduct,
@@ -189,6 +190,7 @@ const loans = result.Loans.map(loan => ({
     userId: result.id,
     userName: result.username,
     loanId: loan.id,
+    active: loan.active,
 
     // Poimitaan tiedot LoanProducts-taulukosta
     productId: loan.LoanProducts?.map(lp => lp.Product?.id) || [],
@@ -233,6 +235,58 @@ exports.getAllLoans = async (req, res) => {
         console.error("ERROR FINDING ALL LOANS:", error);
         return res.status(500).json({ message: "An error occurred while retrieving loans." });
     }
+};
+
+exports.updateLoanStatus = async (req, res) => {
+try {
+const userId = req.session.userId;
+const { id } = req.params;
+const { active } = req.body;
+
+    if (!userId) {
+        return res.status(401).json({
+            message: 'Kirjautuminen vaaditaan.'
+        });
+    }
+
+    if (typeof active !== 'boolean') {
+        return res.status(400).json({
+            message: 'Virheellinen lainan tila.'
+        });
+    }
+
+    // Käyttäjä saa päivittää vain omaa lainaansa.
+    const loan = await Loan.findOne({
+        where: {
+            id: id,
+            user_id: userId
+        }
+    });
+
+    if (!loan) {
+        return res.status(404).json({
+            message: 'Lainaa ei löytynyt tai sinulla ei ole oikeutta muuttaa sitä.'
+        });
+    }
+
+    await loan.update({ active: active });
+
+    return res.status(200).json({
+        message: 'Lainan tila päivitettiin.',
+        loan: {
+            id: loan.id,
+            active: loan.active
+        }
+    });
+
+} catch (error) {
+    console.error('ERROR UPDATING LOAN STATUS:', error);
+
+    return res.status(500).json({
+        message: 'Lainan tilan päivittäminen epäonnistui.'
+    });
+}
+
 };
 
 

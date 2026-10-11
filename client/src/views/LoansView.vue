@@ -6,7 +6,10 @@
         <h1>Loans</h1>
         <p class="page-intro">Review active loans and return products when they come back.</p>
       </div>
-      <span class="count-badge">{{ loans.length }} active</span>
+      <span class="count-badge">
+        {{ loans.filter(loan => loan.active).length }}
+        active loans
+      </span>
     </header>
 
     <p v-if="loading">Ladataan lainoja...</p>
@@ -25,7 +28,20 @@
               <span class="card-label">Loan</span>
               <h2>#{{ loan.loanId }}</h2>
             </div>
-            <span class="status-badge">Active</span>
+            <button
+              type="button"
+              class="status-badge"
+              :class="loan.active ? 'status-active' : 'status-ended'"
+              @click="toggleLoanStatus(loan)"
+              :disabled="loan.statusUpdating"
+            >
+              <template v-if="loan.statusUpdating">
+                Updating...
+              </template>
+              <template v-else>
+                {{ loan.active ? 'Active' : 'Ended' }}
+              </template>
+            </button>
           </div>
 
           <div class="loan-meta">
@@ -69,7 +85,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 //import axios from 'axios'
 import api from '../api'
 import getUserInfo from '../helpers'
@@ -78,28 +94,6 @@ const loading = ref(true)
 const error = ref('')
 const user = ref(null)
 
-
-
-// Vaihda tämä siihen tapaan, jolla tallennat kirjautuneen käyttäjän
-//TODO: vaihda user id kirjautuneen käyt. mukaan
-//const userId = 2 //localStorage.getItem('userId')
-
-// const fetchUserLoans = async () => {
-//   try {
-//     if (!userId) {
-//       error.value = 'Käyttäjän id puuttuu.'
-//       return
-//     }
-
-//     const res = await axios.get(`/loan/${userId}`)
-//     loans.value = res.data
-//   } catch (err) {
-//     console.error('Virhe käyttäjän lainojen haussa:', err)
-//     error.value = err.response?.data?.message || 'Lainojen haku epäonnistui.'
-//   } finally {
-//     loading.value = false
-//   }
-// }
 
 
 // TODO: kun admin vailitsee kaikki käyttäjät silloin ota tämä funktio touhuun
@@ -129,6 +123,36 @@ const formatDate = (dateString) => {
   if (!dateString) return '-'
   return new Date(dateString).toLocaleString('fi-FI')
 }
+
+
+const toggleLoanStatus = async (loan) => {
+const newStatus = !loan.active
+
+loan.statusUpdating = true
+
+try {
+const res = await api.patch(`/loan/${loan.loanId}/status`, {
+active: newStatus
+})
+
+// Päivitetään näkymä vasta, kun backend on onnistunut.
+loan.active = res.data.loan.active
+
+} catch (err) {
+console.error('Lainan tilan päivitys epäonnistui:', err)
+
+error.value =
+  err.response?.data?.message ||
+  'Lainan tilan päivittäminen epäonnistui.'
+
+} finally {
+loan.statusUpdating = false
+}
+}
+
+const activeLoansCount = computed(() => {
+  return loans.value.filter(loan => loan.active).length
+})
 
 
 
@@ -427,5 +451,38 @@ input {
 
 .return-input input {
   width: 70px;
+}
+
+.status-badge {
+  border: none;
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.status-active {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.status-active:hover {
+  background-color: #bbf7d0;
+}
+
+.status-ended {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.status-ended:hover {
+  background-color: #fecaca;
+}
+
+.status-badge:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 </style>
