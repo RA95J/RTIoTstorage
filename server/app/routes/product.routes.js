@@ -11,12 +11,12 @@ router.get('/', findAllProducts);
 
 router.get('/:id', findByProductId);
 
-router.post('/', requireRole('admin'), createProduct);
+router.post('/', requireRole('admin', 'root'), createProduct);
 
-router.put('/:id', requireRole('admin'), updateProduct);
+router.put('/:id', requireRole('admin', 'root'), updateProduct);
 
 router.put('/updqty/:id', updateQuantity);
 
-router.delete('/:id', requireRole('admin'), deleteProduct);
+router.delete('/:id', requireRole('admin', 'root'), deleteProduct);
 
 module.exports = router;

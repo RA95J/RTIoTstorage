@@ -46,19 +46,29 @@ exports.createUser = async (req, res) => {
   try {
     const { username, email, password, role } = req.body;
 
+    if (!username || !email || !password) {
+      return res.status(400).json({ message: 'Username, email and password are required' });
+    }
+
     const user = await User.create({
       username,
       email,
-      password_hash: password,
-      role
-    })
+      password_hash: password,        // temporary, see below
+      role: role || 'user',           // validated earlier by canCreateUser
+    });
 
-    res.status(201).json({ message: 'User created', user })
+    res.status(201).json({
+      message: 'User created',
+      user: { id: user.id, username: user.username, email: user.email, role: user.role },
+    });
   } catch (error) {
-    res.status(500).json({ message: 'ERROR CREATING USER: ' + error.message })
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({ message: 'Username or email already exists' });
+    }
+    console.error('CREATE USER ERROR:', error);
+    res.status(500).json({ message: 'Creating user failed' });
   }
-}
-
+};
 exports.updateUser = async (req, res) => {
   try {
     const id = req.params.id

@@ -10,9 +10,9 @@ router.use(requireAuth);
 //Käyttäjä pystyy hakemaan omat lainat
 router.get('/mine', getMyLoans);
 //Paitsi admin voi hakemaan kaikki lainat
-router.get('/', requireRole('admin'), getAllLoans)
+router.get('/', requireRole('admin', 'root'), getAllLoans)
 
-router.get('/:id', requireRole('admin'), getUserLoans)
+router.get('/:id', requireRole('admin', 'root'), getUserLoans)
 
 router.post('/', createLoan);
 

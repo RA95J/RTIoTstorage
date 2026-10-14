@@ -10,10 +10,10 @@ router.get('/', getAllShelves);
 
 router.get('/:id', getShelfById);
 
-router.post('/', requireRole('admin'), createShelf);
+router.post('/', requireRole('admin', 'root'), createShelf);
 
-router.put('/:id', requireRole('admin'), updateShelf);
+router.put('/:id', requireRole('admin', 'root'), updateShelf);
 
-router.delete('/:id', requireRole('admin'), deleteShelf);
+router.delete('/:id', requireRole('admin', 'root'), deleteShelf);
 
 module.exports = router;
