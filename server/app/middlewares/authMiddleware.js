@@ -2,7 +2,7 @@
 
 //Ok, let's do this
 
-const { User } = require('../models/associations');
+const User = require('../models/userModel');
 
 const requireAuth = (req, res, next) =>
   req.session.userId ? next() : res.sendStatus(401);
@@ -26,6 +26,7 @@ const canDeleteUser = async (req, res, next) => {
 
     next();
   } catch (err) {
+    console.error('canDeleteUser error: ', error);
     res.sendStatus(500);
   }
 };
@@ -49,4 +50,44 @@ const canCreateUser = (req, res, next) => {
   next();
 };
 
-module.exports = { requireAuth, requireRole, canDeleteUser, canCreateUser};
+const canEditUser = async (req, res, next) => {
+  try { 
+    const target = await User.findByPk(req.params.id);
+    if (!target) return res.sendStatus(404);
+
+    const me = req.session.role;
+    const isSelf = target.id === req.session.userId;
+    const { role } = req.body;
+
+    if (target.role === 'root' && !isSelf) {
+      return res.status(403).json({ message: 'Root cannot be edited by others' });
+    }
+    if (target.role === 'admin' && me !== 'root' && !isSelf) {
+      return res.status(403).json({ message: 'Only root can edit admins' });
+    }
+
+    const changingRole = role !== undefined && role !== target.role;
+
+    if (changingRole) {
+      if (isSelf) {
+        return res.status(403).json({ message: 'You cannot change your own role' });
+      }
+      if (target.role === 'root') {
+        return res.status(403).json({ message: 'Root role cannot be changed' });
+      }
+
+      const allowed = me === 'root' ? ['user', 'admin'] : ['user'];
+      if (typeof role !== 'string' || !allowed.includes(role)) {
+        return res.status(403).json({ message: 'You are not allowed to set this role' });
+      }
+    }
+
+    next();
+  } catch (error) {
+    console.error('canEditUser error: ', error);
+    res.sendStatus(500);
+  }
+
+};
+
+module.exports = { requireAuth, requireRole, canDeleteUser, canCreateUser, canEditUser};

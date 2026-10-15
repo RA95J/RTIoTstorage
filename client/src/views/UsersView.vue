@@ -195,7 +195,11 @@ onMounted(async () => {
           <td>{{ user.email }}</td>
           <td>{{ user.role }}</td>
           <td class="actions">
-            <button class="secondary-button" @click="editUser(user)">Edit</button>
+            <button
+            v-if="user.role !== 'root' && (user.role === 'user' || currentUser?.role === 'root')" 
+            class="secondary-button" @click="editUser(user)">
+              Edit
+            </button>
             <button
             v-if="user.role !== 'root' && (user.role === 'user' || currentUser?.role === 'root')"
             class="danger-button" @click="deleteUser(user.id)">  
