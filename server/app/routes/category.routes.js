@@ -13,10 +13,10 @@ router.get('/:id/products', getCategoryWithProducts);
 
 router.get('/:id/tree', getCategoryHierarchy);
 // Paitsi vain admin voi käyttää näitä reittejä
-router.post('/',requireRole('admin'), createCategory);
+router.post('/',requireRole('admin', 'root'), createCategory);
 
-router.put('/:id',requireRole('admin'), updateCategory);
+router.put('/:id',requireRole('admin', 'root'), updateCategory);
 
-router.delete('/:id',requireRole('admin'), deleteCategory);
+router.delete('/:id',requireRole('admin', 'root'), deleteCategory);
 
 module.exports = router;

@@ -6,6 +6,7 @@ const router = useRouter()
 
 const user = computed(() => JSON.parse(localStorage.getItem('user') || 'null'))
 
+const isRoot = computed(() => user.value?.role === 'root')
 const isAdmin = computed(() => user.value?.role === 'admin')
 const isUser = computed(() => user.value?.role === 'user')
 
@@ -24,12 +25,12 @@ const logout = async () => {
       <div class="logo"></div>
 
       <div class="nav-links">
-        <router-link v-if="isUser || isAdmin" to="/products">Products</router-link>
-        <router-link v-if="isUser || isAdmin" to="/loans">Loans</router-link>
+        <router-link v-if="isUser || isAdmin || isRoot" to="/products">Products</router-link>
+        <router-link v-if="isUser || isAdmin || isRoot" to="/loans">Loans</router-link>
 
-        <router-link v-if="isAdmin" to="/shelves">Shelves</router-link>
-        <router-link v-if="isAdmin" to="/manage-products">Manage Products</router-link>
-        <router-link v-if="isAdmin" to="/users">Users</router-link>
+        <router-link v-if="isAdmin|| isRoot "to="/shelves">Shelves</router-link>
+        <router-link v-if="isAdmin || isRoot" to="/manage-products">Manage Products</router-link>
+        <router-link v-if="isAdmin || isRoot" to="/users">Users</router-link>
         
         <button class="logout-btn" @click="logout">
           Logout

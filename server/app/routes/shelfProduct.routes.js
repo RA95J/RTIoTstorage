@@ -7,9 +7,9 @@ router.use(requireAuth)
 
 router.get('/', getAllProductsAndShelves);
 
-router.post('/', requireRole('admin'), addProductToShelf);
+router.post('/', requireRole('admin', 'root'), addProductToShelf);
 
-router.delete('/:productId/:shelfId', requireRole('admin'), removeProductFromShelf);
+router.delete('/:productId/:shelfId', requireRole('admin', 'root'), removeProductFromShelf);
 
 
 module.exports = router;

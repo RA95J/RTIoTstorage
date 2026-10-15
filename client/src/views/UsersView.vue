@@ -1,12 +1,14 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import api from '../api'
+import { getUserInfo } from '../helpers'
 
 const users = ref([])
 const loading = ref(false)
 const error = ref('')
 const isEditing = ref(false)
 const editingUserId = ref(null)
+const currentUser = ref(null)
 
 const form = ref({
   username: '',
@@ -20,7 +22,7 @@ const fetchUsers = async () => {
   error.value = ''
 
   try {
-    const res = await axios.get('/api/users')
+    const res = await api.get('/users')
     users.value = res.data
   } catch (err) {
     console.error('Error fetching users:', err)
@@ -41,7 +43,7 @@ const createUser = async () => {
       role: form.value.role
     }
 
-    await axios.post('/api/users', payload)
+    await api.post('/users', payload)
     resetForm()
     fetchUsers()
   } catch (err) {
@@ -74,7 +76,7 @@ const updateUser = async () => {
       payload.password = form.value.password
     }
 
-    await axios.put(`/api/users/${editingUserId.value}`, payload)
+    await api.put(`/users/${editingUserId.value}`, payload)
     resetForm()
     fetchUsers()
   } catch (err) {
@@ -90,7 +92,7 @@ const deleteUser = async (id) => {
   error.value = ''
 
   try {
-    await axios.delete(`/api/users/${id}`)
+    await api.delete(`users/${id}`)
     fetchUsers()
   } catch (err) {
     console.error('Error deleting user:', err)
@@ -110,8 +112,10 @@ const resetForm = () => {
   }
 }
 
-onMounted(() => {
-  fetchUsers()
+onMounted(async () => {
+  currentUser.value = await getUserInfo()
+  if (!currentUser.value) return
+  await fetchUsers()
 })
 </script>
 
@@ -191,8 +195,16 @@ onMounted(() => {
           <td>{{ user.email }}</td>
           <td>{{ user.role }}</td>
           <td class="actions">
-            <button class="secondary-button" @click="editUser(user)">Edit</button>
-            <button class="danger-button" @click="deleteUser(user.id)">Delete</button>
+            <button
+            v-if="user.role !== 'root' && (user.role === 'user' || currentUser?.role === 'root')" 
+            class="secondary-button" @click="editUser(user)">
+              Edit
+            </button>
+            <button
+            v-if="user.role !== 'root' && (user.role === 'user' || currentUser?.role === 'root')"
+            class="danger-button" @click="deleteUser(user.id)">  
+              Delete
+            </button>
           </td>
         </tr>
       </tbody>
