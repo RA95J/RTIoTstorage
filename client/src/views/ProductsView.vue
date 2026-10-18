@@ -1,8 +1,8 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
-//import axios from 'axios';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import api from '../api'
 import getUserInfo from '../helpers'
+
 const products = ref([])
 const categories = ref([])
 const selectedCategory = ref('')
@@ -10,20 +10,42 @@ const searchText = ref('')
 const cart = ref([])
 const showCart = ref(false)
 const user = ref(null)
+const loanNote = ref('')
+const submitting = ref(false)
 // tree-routen palauttamat category id:t
 const categoryTreeIds = ref([])
+
+// Ilmoitus (korvaa alert-ikkunat)
+const toast = ref({ visible: false, text: '', type: 'success' })
+let toastTimer = null
+const showToast = (text, type = 'success') => {
+  toast.value = { visible: true, text, type }
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value.visible = false), 3500)
+}
 
 const loadProducts = async () => {
   const res = await api.get('/products')
   products.value = res.data
 }
 
+// Esc sulkee kärryn
+const onKeydown = (e) => {
+  if (e.key === 'Escape' && showCart.value) showCart.value = false
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', onKeydown)
   user.value = await getUserInfo()
   await loadProducts()
 
   const categoryRes = await api.get('/categories')
   categories.value = categoryRes.data
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  clearTimeout(toastTimer)
 })
 
 // käyttää backendin /categories/:id/tree routea
@@ -33,28 +55,26 @@ const loadCategoryTree = async (categoryId) => {
     return
   }
 
-  const res = await api.get(`/categories/${categoryId}/tree`)
-  const data = await res.json()
+  try {
+    // axios palauttaa datan kentässä res.data (ei res.json())
+    const res = await api.get(`/categories/${categoryId}/tree`)
+    const data = res.data
 
-  if (!res.ok) {
-    console.error(data.error || 'Kategoriapuun haku epäonnistui')
-    categoryTreeIds.value = []
-    return
-  }
-
-  // kerätään valittu kategoria + kaikki lapset rekursiivisesti
-  const ids = []
-
-  const collectIds = (node) => {
-    ids.push(Number(node.id))
-
-    if (node.Children && Array.isArray(node.Children)) {
-      node.Children.forEach(child => collectIds(child))
+    // kerätään valittu kategoria + kaikki lapset rekursiivisesti
+    const ids = []
+    const collectIds = (node) => {
+      ids.push(Number(node.id))
+      if (node.Children && Array.isArray(node.Children)) {
+        node.Children.forEach((child) => collectIds(child))
+      }
     }
-  }
 
-  collectIds(data)
-  categoryTreeIds.value = ids
+    collectIds(data)
+    categoryTreeIds.value = ids
+  } catch (error) {
+    console.error('Kategoriapuun haku epäonnistui', error)
+    categoryTreeIds.value = []
+  }
 }
 
 // aina kun valittu kategoria vaihtuu, haetaan sen tree backendistä
@@ -63,24 +83,18 @@ watch(selectedCategory, async (newValue) => {
 })
 
 const categoryOptions = computed(() => {
-  const parents = categories.value.filter(category => category.parent_id === null)
+  const parents = categories.value.filter((category) => category.parent_id === null)
   const result = []
 
-  parents.forEach(parent => {
-    result.push({
-      ...parent,
-      displayName: parent.name
-    })
+  parents.forEach((parent) => {
+    result.push({ ...parent, displayName: parent.name })
 
     const children = categories.value.filter(
-      category => category.parent_id === parent.id
+      (category) => category.parent_id === parent.id
     )
 
-    children.forEach(child => {
-      result.push({
-        ...child,
-        displayName: `- ${child.name}`
-      })
+    children.forEach((child) => {
+      result.push({ ...child, displayName: `- ${child.name}` })
     })
   })
 
@@ -90,9 +104,8 @@ const categoryOptions = computed(() => {
 const filteredProducts = computed(() => {
   let result = products.value
 
-  // käyttää tree-routen palauttamia id:itä
   if (selectedCategory.value) {
-    result = result.filter(product =>
+    result = result.filter((product) =>
       categoryTreeIds.value.includes(Number(product.category_id))
     )
   }
@@ -100,7 +113,7 @@ const filteredProducts = computed(() => {
   if (searchText.value.trim()) {
     const query = searchText.value.toLowerCase().trim()
 
-    result = result.filter(product => {
+    result = result.filter((product) => {
       const valuesToSearch = [
         product.id,
         product.name,
@@ -111,7 +124,7 @@ const filteredProducts = computed(() => {
         product.quantity
       ]
 
-      return valuesToSearch.some(value =>
+      return valuesToSearch.some((value) =>
         String(value ?? '').toLowerCase().includes(query)
       )
     })
@@ -119,54 +132,115 @@ const filteredProducts = computed(() => {
 
   return result
 })
-//Tähän muokkaus vastaamaan sitä että product taulussa on quantity eikä shelf_productissa
-// Tässä käyttäjä on vakiona 2 Pasi Kaunisto ja note on valmiina, TODO: Se pitäisi pystyä laittamaan itse käyttäjän
+
+/* ---------- Cart ---------- */
+
+const cartCount = computed(() =>
+  cart.value.reduce((sum, item) => sum + item.quantity, 0)
+)
+
+const getCartQty = (productId) =>
+  cart.value.find((item) => item.product_id === productId)?.quantity ?? 0
+
+// How much more of the product can still be added (stock - already in cart)
+const getAvailable = (product) => Math.max(0, product.quantity - getCartQty(product.id))
+
+const canAdd = (product) => {
+  const qty = Number(product.inputQuantity)
+  return Number.isInteger(qty) && qty > 0 && qty <= getAvailable(product)
+}
+
+const addToCart = (product) => {
+  if (!canAdd(product)) return
+
+  const qty = Number(product.inputQuantity)
+  const existing = cart.value.find((item) => item.product_id === product.id)
+
+  if (existing) {
+    existing.quantity += qty
+  } else {
+    cart.value.push({
+      product_id: product.id,
+      name: product.name,
+      quantity: qty
+    })
+  }
+
+  product.inputQuantity = null
+  showToast(`${product.name} (${qty} pcs) added to loan cart`)
+}
+
+const getStock = (productId) =>
+  products.value.find((p) => p.id === productId)?.quantity ?? 0
+
+const changeCartQty = (item, delta) => {
+  const next = item.quantity + delta
+  if (next < 1 || next > getStock(item.product_id)) return
+  item.quantity = next
+}
+
+const removeFromCart = (productId) => {
+  cart.value = cart.value.filter((item) => item.product_id !== productId)
+}
+
+const clearCart = () => {
+  if (cart.value.length === 0 && !loanNote.value) return
+  if (confirm('Clear the loan cart and note?')) {
+    cart.value = []
+    loanNote.value = ''
+  }
+}
+
+const toggleCart = () => {
+  showCart.value = !showCart.value
+}
+
+const closeCart = () => {
+  showCart.value = false
+}
+
 const makeLoan = async () => {
+  if (cart.value.length === 0 || submitting.value) return
+
+  submitting.value = true
   try {
-    console.log(' ZZZ USER ID: ', user.value.id)
-     const loanData = {
+    const loanData = {
       userId: user.value.id,
-      note: 'TEST Loan from user 2',
+      note: loanNote.value.trim(),
       active: true
-     };
-
-
-    // POST-pyyntö lainan luomiseksi
-    const loanResponse = await api.post('/loan', loanData);
-    const loanId = loanResponse.data.loan.id; // Oletetaan, että API palauttaa lainan ID:n
-
-
-    // Lisätään jokainen kärryssä oleva tuote lainatuotteisiin
-    for (const item of cart.value) {
-      const loanProductData = {
-        loanId: loanId,
-        productId: item.product_id,
-        quantity: item.quantity,
-      };
-
-      // POST-pyyntö lainatuotteen lisäämiseksi
-      await api.post('/loanproduct', loanProductData);
-      
-      // Päivitä tuotteen hyllymäärä tässä tarvittaessa
-      await api.put(`/products/updqty/${item.product_id}`, {
-        quantity: -item.quantity, // Vähennetään hyllymäärää
-      });
-
-      loadProducts()
-
     }
 
-    // Tyhjennetään kärry lainan jälkeen !!
-    cart.value = [];
-    alert('Laina luotu onnistuneesti!');
-  }catch(error){
-    console.log('VIRHE lainan luomisen aikana :-): ', error);
-    alert('Lainan luominen epäonnistui. Tarkista konsoli virheilmoituksista: ');
+    const loanResponse = await api.post('/loan', loanData)
+    const loanId = loanResponse.data.loan.id
+
+    for (const item of cart.value) {
+      await api.post('/loanproduct', {
+        loanId: loanId,
+        productId: item.product_id,
+        quantity: item.quantity
+      })
+
+      await api.put(`/products/updqty/${item.product_id}`, {
+        quantity: -item.quantity
+      })
+    }
+
+    await loadProducts()
+
+    cart.value = []
+    loanNote.value = ''
+    showCart.value = false
+    showToast('Loan created successfully!')
+  } catch (error) {
+    console.log('ERROR while creating loan: ', error)
+    showToast('Creating the loan failed. Please try again.', 'error')
+  } finally {
+    submitting.value = false
   }
 }
 
 const getCategoryName = (categoryId) => {
-  const category = categories.value.find(cat => cat.id === categoryId)
+  const category = categories.value.find((cat) => cat.id === categoryId)
   return category ? category.name : '-'
 }
 
@@ -176,25 +250,6 @@ const getShelfLabel = (product) => {
 
   return shelf ? `${shelf.location} / ${shelf.shelf_space}` : '-'
 }
-
-//Tähän muokkaus vastaamaan sitä että product taulussa on quantity eikä shelf_productissa
-const addToCart = (product, quantity) => {
-  if (quantity > 0 && quantity <= product.quantity) {
-    cart.value.push({
-      product_id: product.id,
-      name: product.name,
-      quantity: quantity,
-    });
-  }
-};
-
-
-
-const toggleCart = () => {
-  showCart.value = !showCart.value
-}
-
-
 </script>
 
 <template>
@@ -202,9 +257,6 @@ const toggleCart = () => {
     <div class="page-header">
       <h1>Products</h1>
     </div>
-
-
-
 
     <div class="filters">
       <div class="filter-group">
@@ -271,48 +323,159 @@ const toggleCart = () => {
             <td>{{ getCategoryName(product.category_id) }}</td>
             <td>{{ getShelfLabel(product) }}</td>
             <td>
-              <span class="stock-value stock-green">
-                  {{ product.quantity }}
+              <span
+                class="stock-value"
+                :class="product.quantity > 0 ? 'stock-green' : 'stock-red'"
+              >
+                {{ product.quantity }}
               </span>
+              <small v-if="getCartQty(product.id) > 0" class="in-cart-hint">
+                {{ getCartQty(product.id) }} in cart
+              </small>
             </td>
             <td>
-              <input type="number" 
-              min="0" 
-              :max="product.quantity"
-              v-model.number="product.inputQuantity"
-              placeholder="Amount"
-              >
-              <button @click="addToCart(product, product.inputQuantity)"
-                :disabled="product.inputQuantity <= 0 || product.inputQuantity > product.quantity"
-              >             
-                Add
-              </button>
+              <div class="add-row">
+                <input
+                  type="number"
+                  min="1"
+                  :max="getAvailable(product)"
+                  v-model.number="product.inputQuantity"
+                  :disabled="getAvailable(product) === 0"
+                  :placeholder="getAvailable(product) === 0 ? 'Unavailable' : 'Amount'"
+                  :aria-label="`Quantity: ${product.name}`"
+                  @keyup.enter="addToCart(product)"
+                />
+                <button
+                  class="btn btn-primary"
+                  @click="addToCart(product)"
+                  :disabled="!canAdd(product)"
+                >
+                  Add
+                </button>
+              </div>
             </td>
           </tr>
 
           <tr v-if="filteredProducts.length === 0">
-            <td colspan="9" class="empty-state">
-              No products found.
-            </td>
+            <td colspan="9" class="empty-state">No products found.</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-  <div>
-    <button class="toggle-cart" @click="toggleCart">Show Loancart</button>
+    <!-- Tummennus (näkyy kun kärry on auki) -->
+    <transition name="fade">
+      <div v-if="showCart" class="cart-backdrop" @click="closeCart"></div>
+    </transition>
 
-    <div class="loan-cart" v-if="showCart">
-        <h2>Loancart</h2>
-        <ul>
-          <li v-for="product in cart" :key="product.product_id">
-            ID: {{ product.product_id}} Product Name: {{ product.name}}, Amount: {{ product.quantity }}
-          </li>
-        </ul>
-        <button class="submit-loan" @click="makeLoan">Start Loaning</button>
+    <aside
+  class="cart-drawer"
+  :class="{ open: showCart }"
+  role="dialog"
+  aria-label="Loan cart"
+  :aria-hidden="!showCart"
+>
+  <button
+    class="cart-handle"
+    @click="toggleCart"
+    :aria-expanded="showCart"
+    :aria-label="showCart ? 'Close loan cart' : 'Open loan cart'"
+    :title="showCart ? 'Close loan cart' : 'Open loan cart'"
+  >
+    <span class="arrow" :class="{ flipped: showCart }">‹</span>
+    <span class="handle-label">Loancart</span>
+    <span v-if="cart.length > 0" class="badge">{{ cartCount }}</span>
+  </button>
+
+  <header class="cart-header">
+    <h2>Loancart</h2>
+    <button class="icon-btn" @click="closeCart" aria-label="Close">✕</button>
+  </header>
+
+  <div class="cart-body">
+    <p v-if="cart.length === 0" class="cart-empty">
+      Your cart is empty. Add products from the table.
+    </p>
+
+    <ul v-else class="cart-list">
+      <li v-for="item in cart" :key="item.product_id" class="cart-item">
+        <div class="cart-item-info">
+          <strong>{{ item.name }}</strong>
+          <small>ID: {{ item.product_id }}</small>
+        </div>
+
+        <div class="qty-controls">
+          <button
+            class="qty-btn"
+            @click="changeCartQty(item, -1)"
+            :disabled="item.quantity <= 1"
+            aria-label="Decrease quantity"
+          >−</button>
+          <span class="qty-value">{{ item.quantity }}</span>
+          <button
+            class="qty-btn"
+            @click="changeCartQty(item, 1)"
+            :disabled="item.quantity >= getStock(item.product_id)"
+            aria-label="Increase quantity"
+          >+</button>
+        </div>
+
+        <button
+          class="icon-btn danger"
+          @click="removeFromCart(item.product_id)"
+          :aria-label="`Remove ${item.name}`"
+          title="Remove"
+        >🗑</button>
+      </li>
+    </ul>
+
+    <div class="note-group">
+      <label for="loan-note">Note</label>
+      <textarea
+        id="loan-note"
+        v-model="loanNote"
+        rows="4"
+        maxlength="500"
+        placeholder="Add notes or details about this loan."
+      ></textarea>
     </div>
   </div>
 
+  <footer class="cart-footer">
+    <div class="cart-actions">
+      <button
+        class="btn btn-secondary"
+        @click="clearCart"
+        :disabled="submitting || (cart.length === 0 && !loanNote)"
+      >
+        Clear
+      </button>
+      <button class="btn btn-secondary" @click="closeCart" :disabled="submitting">
+        Cancel
+      </button>
+      <button
+        class="btn btn-primary"
+        @click="makeLoan"
+        :disabled="cart.length === 0 || submitting"
+      >
+        {{ submitting ? 'Creating…' : 'Start Loaning' }}
+      </button>
+    </div>
+  </footer>
+</aside>
+
+    <!-- Ilmoitus -->
+    <transition name="fade">
+      <div
+        v-if="toast.visible"
+        class="toast"
+        :class="toast.type"
+        role="status"
+        aria-live="polite"
+      >
+        {{ toast.text }}
+      </div>
+    </transition>
   </section>
 </template>
 
@@ -373,6 +536,20 @@ textarea {
   background: #fff;
   width: 100%;
   box-sizing: border-box;
+  font-family: inherit;
+}
+
+select:focus,
+input:focus,
+textarea:focus {
+  outline: 2px solid #90caf9;
+  outline-offset: 1px;
+  border-color: #1976d2;
+}
+
+input:disabled {
+  background: #f1f3f5;
+  cursor: not-allowed;
 }
 
 .results-info {
@@ -439,6 +616,12 @@ textarea {
   color: #b42318;
 }
 
+.in-cart-hint {
+  display: block;
+  margin-top: 4px;
+  color: #1976d2;
+  font-size: 0.78rem;
+}
 
 .empty-state {
   text-align: center;
@@ -446,30 +629,315 @@ textarea {
   padding: 24px;
 }
 
-/* Lisää tyylit lainakärrylle */
-.loan-cart {
-    position: fixed; /* Kiinnitetään oikeaan laitaan */
-    right: 0;
-    top: 20%;
-    width: 300px;
-    background: #f9f9f9;
-    border: 1px solid #ccc;
-    padding: 15px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+.add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 
-.toggle-cart {
-    position: fixed;
-    right: 320px; /* Lainakärryn leveyden mukaan */
-    top: 20%;
-    cursor: pointer;
-    padding: 10px;
-    background-color: #007BFF;
-    color: white;
-    border: none;
-    border-radius: 5px;
+.add-row input {
+  min-width: 90px;
 }
 
+/* ---------- Napit ---------- */
+.btn {
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #1976d2;
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #145ca8;
+}
+
+.btn-secondary {
+  background: #fff;
+  color: #2c3e50;
+  border-color: #cfd8dc;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.icon-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  line-height: 1;
+}
+
+.icon-btn:hover {
+  background: #eef2f6;
+}
+
+.icon-btn.danger:hover {
+  background: #fdeceb;
+}
+
+/* ---------- Lainakärry (sivupaneeli) ---------- */
+.cart-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  z-index: 90;
+}
+
+.cart-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 100vw);
+  background: #fff;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  z-index: 100;
+}
+
+.cart-drawer.open {
+  transform: translateX(0);
+}
+
+/* Nuolikahva paneelin vasemmassa reunassa */
+.cart-handle {
+  position: absolute;
+  left: -46px;
+  top: 30%;
+  width: 46px;
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: #1976d2;
+  color: #fff;
+  border: none;
+  border-radius: 10px 0 0 10px;
+  box-shadow: -3px 2px 10px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+
+.cart-handle:hover {
+  background: #145ca8;
+}
+
+.cart-handle:focus-visible {
+  outline: 3px solid #90caf9;
+  outline-offset: 2px;
+}
+
+.arrow {
+  font-size: 1.8rem;
+  line-height: 1;
+  transition: transform 0.3s ease;
+}
+
+.arrow.flipped {
+  transform: rotate(180deg);
+}
+
+.handle-label {
+  writing-mode: vertical-rl;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.badge {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  background: #e53935;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.cart-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.cart-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.cart-empty {
+  color: #777;
+  text-align: center;
+  padding: 24px 0;
+}
+
+.cart-list {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cart-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.cart-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.cart-item-info small {
+  color: #667085;
+}
+
+.qty-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qty-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #cfd8dc;
+  background: #fff;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.qty-btn:hover:not(:disabled) {
+  background: #eef2f6;
+}
+
+.qty-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.qty-value {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.note-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.note-group textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.cart-footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid #edf1f5;
+  background: #f8fafc;
+}
+
+.cart-summary {
+  font-size: 0.9rem;
+  color: #555;
+  margin-bottom: 10px;
+}
+
+.cart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cart-actions .btn-primary {
+  flex: 1;
+}
+
+/* ---------- Ilmoitus ---------- */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  z-index: 200;
+}
+
+.toast.success {
+  background: #1f7a35;
+}
+
+.toast.error {
+  background: #b42318;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* ---------- Responsiivisuus ---------- */
 @media (max-width: 1200px) {
   .filters {
     align-items: stretch;
@@ -551,24 +1019,16 @@ textarea {
     min-height: 44px;
   }
 
+  .product-table tbody td:nth-child(9) .add-row input {
+    flex: 1;
+  }
+
   .product-table tbody tr:has(.empty-state) {
     display: block;
   }
 
   .product-table .empty-state::before {
     content: none;
-  }
-
-  .toggle-cart {
-    position: static;
-    margin: 16px 0;
-  }
-
-  .loan-cart {
-    position: static;
-    width: 100%;
-    margin-bottom: 20px;
-    box-shadow: none;
   }
 }
 
@@ -584,7 +1044,34 @@ textarea {
   .product-table tbody td:nth-child(9) {
     grid-column: auto;
   }
+
+  /* Kärry täyttää koko ruudun, napit isommiksi sormelle */
+  .cart-drawer {
+    width: 100vw;
+  }
+
+  .cart-actions .btn {
+    flex: 1 1 calc(50% - 8px);
+    min-height: 44px;
+  }
+
+  .cart-actions .btn-primary {
+    flex: 1 1 100%;
+    order: -1;
+  }
+
+  .cart-handle {
+    left: -42px;
+    width: 42px;
+  }
 }
 
-
+@media (prefers-reduced-motion: reduce) {
+  .cart-drawer,
+  .arrow,
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: none;
+  }
+}
 </style>

@@ -23,34 +23,35 @@
 
       <div v-else class="loan-list">
         <div v-for="loan in loans" :key="loan.loanId" class="loan-card">
-          <div class="loan-card-header">
-            <div>
-              <span class="card-label">Loan</span>
-              <h2>#{{ loan.loanId }}</h2>
+          <!-- Vasen palsta: otsikko, meta, tuotteet, nappi -->
+          <div class="loan-content">
+            <div class="loan-card-header">
+              <div>
+                <span class="card-label">Loan</span>
+                <h2>#{{ loan.loanId }}</h2>
+              </div>
+              <button
+                type="button"
+                class="status-badge"
+                :class="loan.active ? 'status-active' : 'status-ended'"
+                @click="toggleLoanStatus(loan)"
+                :disabled="loan.statusUpdating"
+              >
+                <template v-if="loan.statusUpdating">
+                  Updating...
+                </template>
+                <template v-else>
+                  {{ loan.active ? 'Active' : 'Inactive' }}
+                </template>
+              </button>
             </div>
-            <button
-              type="button"
-              class="status-badge"
-              :class="loan.active ? 'status-active' : 'status-ended'"
-              @click="toggleLoanStatus(loan)"
-              :disabled="loan.statusUpdating"
-            >
-              <template v-if="loan.statusUpdating">
-                Updating...
-              </template>
-              <template v-else>
-                {{ loan.active ? 'Active' : 'Ended' }}
-              </template>
-            </button>
-          </div>
 
-          <div class="loan-meta">
-            <p><span>User</span><strong>{{ loan.userName }}</strong></p>
-            <p><span>Started</span><strong>{{ formatDate(loan.startDate) }}</strong></p>
-            <p><span>Note</span><strong>{{ loan.note || '-' }}</strong></p>
-          </div>
+            <div class="loan-meta">
+              <p><span>User</span><strong>{{ loan.userName }}</strong></p>
+              <p><span>Started</span><strong>{{ formatDate(loan.startDate) }}</strong></p>
+            </div>
 
-          <div class="products">
+            <div class="products">
               <h3>Products in this loan</h3>
               <ul v-if="loan.productName.length > 0" class="product-list">
                 <li
@@ -72,12 +73,21 @@
                       @input="validateQuantity(loan, index)"
                     />
                   </label>
-
                 </li>
               </ul>
               <p v-else class="muted">No products in this loan.</p>
             </div>
-          <button class="primary-button" @click="returnLoan(loan)">Return selected products</button>
+
+            <button class="primary-button" @click="returnLoan(loan)">Return selected products</button>
+          </div>
+
+          <!-- Oikea palsta: Note koko kortin korkuisena -->
+          <aside class="loan-note-panel">
+            <span class="card-label">Note</span>
+            <div class="note-content" :class="{ 'note-empty': !loan.note }">
+              {{ loan.note || 'No note for this loan.' }}
+            </div>
+          </aside>
         </div>
       </div>
     </div>
@@ -263,6 +273,9 @@ h1 {
 }
 
 .loan-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 28%);
+  gap: 24px;
   padding: 22px;
   border: 1px solid #e0e7ed;
   border-radius: 10px;
@@ -287,7 +300,7 @@ h1 {
 
 .loan-meta {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   padding: 18px 0;
 }
@@ -388,6 +401,83 @@ input {
   color: #778596;
 }
 
+/* ---------- Note-paneeli ---------- */
+.loan-content {
+  min-width: 0;
+  /* Tuoterivit reagoivat vasemman palstan todelliseen leveyteen */
+  container-type: inline-size;
+}
+
+.loan-note-panel {
+  position: relative;
+  min-height: 200px;
+  padding: 16px;
+  border: 1px solid #e5ecef;
+  border-radius: 8px;
+  background: #f7fafb;
+}
+
+/* Absoluuttinen sijoittelu: pitkä note vierittyy eikä venytä korttia */
+.note-content {
+  position: absolute;
+  top: 44px;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.note-empty {
+  color: #778596;
+  font-style: italic;
+}
+
+/* Kun vasen palsta on kapea, tuoterivi menee kahdelle riville */
+@container (max-width: 560px) {
+  .product-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+
+  .product-name,
+  .shelf-info,
+  .quantity-label {
+    grid-column: 1;
+    text-align: left;
+  }
+
+  .return-input {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}
+
+@container (max-width: 360px) {
+  .loan-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Kapea näyttö: note siirtyy kortin alaosaan */
+@media (max-width: 900px) {
+  .loan-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loan-note-panel {
+    min-height: 0;
+  }
+
+  .note-content {
+    position: static;
+    max-height: 200px;
+    margin-top: 8px;
+  }
+}
+
 @media (max-width: 640px) {
   .page-header,
   .loan-card-header {
@@ -425,7 +515,7 @@ input {
 
 .product-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr auto;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: 8px 0;
@@ -433,14 +523,17 @@ input {
 
 .product-name {
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .shelf-info {
-  text-align: center;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .quantity-label {
   text-align: right;
+  white-space: nowrap;
 }
 
 .return-input {
