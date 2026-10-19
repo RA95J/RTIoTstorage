@@ -106,10 +106,21 @@ const user = ref(null)
 
 
 
-// TODO: kun admin vailitsee kaikki käyttäjät silloin ota tämä funktio touhuun
 const loadAllLoans = async () => {
-  const res = await api.get('/loan')
-  loans.value = await res.json()
+  try {
+    const res = await api.get('/loan')
+    loans.value = res.data
+
+    loans.value.forEach(loan => {
+      loan.returnAmount = new Array(loan.productName.length).fill(0)
+    })
+    error.value = ''
+  } catch (err) {
+    console.error('Virhe kaikkien lainojen haussa:', err)
+    error.value = err.response?.data?.message || 'Lainojen haku epäonnistui.'
+  } finally {
+    loading.value = false
+  }
 }
 
 const fetchUserLoans = async () => {
@@ -125,6 +136,17 @@ const fetchUserLoans = async () => {
     error.value = err.response?.data?.message || 'Lainojen haku epäonnistui.'
   } finally {
     loading.value = false
+  }
+}
+
+
+const isAdmin = computed(() => ['admin', 'root'].includes(user.value?.role))
+
+const loadLoans = async () => {
+  if (isAdmin.value) {
+    await loadAllLoans()
+  } else {
+    await fetchUserLoans()
   }
 }
 
@@ -145,7 +167,7 @@ const res = await api.patch(`/loan/${loan.loanId}/status`, {
 active: newStatus
 })
 
-// Päivitetään näkymä vasta, kun backend on onnistunut.
+
 loan.active = res.data.loan.active
 
 } catch (err) {
@@ -159,10 +181,6 @@ error.value =
 loan.statusUpdating = false
 }
 }
-
-const activeLoansCount = computed(() => {
-  return loans.value.filter(loan => loan.active).length
-})
 
 
 
@@ -197,15 +215,19 @@ const returnLoan = async (loan) => {
     console.error('Error returning loan:', error)
   }
 
-  fetchUserLoans()
+    await loadLoans()
 }
 
 
 onMounted(async () => {
   user.value = await getUserInfo()
-  if (!user.value) return        // not logged in
-  await fetchUserLoans()
+  if (!user.value) {
+    loading.value = false   
+    return
+  }
+  await loadLoans()
 })
+
 </script>
 
 <style scoped>
@@ -341,7 +363,7 @@ ul {
 
 li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 14px;
   padding: 10px 0;
@@ -446,12 +468,11 @@ input {
   .shelf-info,
   .quantity-label {
     grid-column: 1;
-    text-align: left;
   }
 
   .return-input {
     grid-column: 2;
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 2;
   }
 }
 

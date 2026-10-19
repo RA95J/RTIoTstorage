@@ -1,28 +1,16 @@
-// Luo laina ostoskärryssä ei laina kärryssä
-
-
-// const Loan = require('../models/loanModel');
-
-// exports.createLoan = async (req, res) => {
-//     try{
-//         const loan = await Loan.create({
-//             ended_at: req.body.ended,
-//             user_id: req.body.userId,
-//             note: req.body.note,
-//         });
-//         res.status(200).send({message: "New loan created successfully: " + loan})
-
-//     }catch(error) {
-//         res.status(500).send({message: "ERROR CREATING LOANS: " +  error.message});
-//     }
-// }
-
 const Loan = require('../models/loanModel');
 const User = require('../models/userModel');
 const LoanProduct = require('../models/loanProductModel');
 const Product = require('../models/productModel');
 const ShelfProduct = require('../models/shelfProductModel');
 const Shelf = require('../models/shelfModel');
+
+// Returns true if the logged-in user is an admin
+const isAdminUser = async (userId) => {
+    if (!userId) return false;
+    const currentUser = await User.findByPk(userId);
+    return currentUser?.role === 'admin';   // adjust field name if your model differs
+};
 
 exports.createLoan = async (req, res) => {
     try {
@@ -223,22 +211,80 @@ return res.status(200).json(loans);
 
 exports.getAllLoans = async (req, res) => {
     try {
-        const loans = await Loan.findAll();
+        const userId = req.session.userId;
 
-        if (loans.length === 0) {
-            return res.status(404).json({ message: "No loans found" });
+        if (!userId) {
+            return res.status(401).json({ message: 'Login required.' });
         }
 
+        if (!(await isAdminUser(userId))) {
+            return res.status(403).json({ message: 'Admin access required.' });
+        }
+
+        // Same query as getMyLoans, but for every user
+        const users = await User.findAll({
+            attributes: ['id', 'username'],
+            include: [{
+                model: Loan,
+                attributes: ['id', 'started_at', 'note', 'active'],
+                include: [{
+                    model: LoanProduct,
+                    attributes: ['quantity', 'total_quantity'],
+                    include: [{
+                        model: Product,
+                        attributes: ['id', 'name'],
+                        include: [{
+                            model: ShelfProduct,
+                            attributes: ['shelf_id'],
+                            include: [{
+                                model: Shelf,
+                                attributes: ['id', 'location', 'shelf_space']
+                            }]
+                        }]
+                    }]
+                }]
+            }]
+        });
+
+        const loans = users.flatMap(u =>
+            (u.Loans || []).map(loan => ({
+                userId: u.id,
+                userName: u.username,
+                loanId: loan.id,
+                active: loan.active,
+
+                productId: loan.LoanProducts?.map(lp => lp.Product?.id) || [],
+                productName: loan.LoanProducts?.map(lp => lp.Product?.name) || [],
+                amount: loan.LoanProducts?.map(lp => lp.quantity) || [],
+                totalQuantity: loan.LoanProducts?.map(lp => lp.total_quantity) || [],
+
+                shelfLocation: loan.LoanProducts?.map(lp =>
+                    lp.Product?.ShelfProducts?.[0]?.Shelf?.location || '-'
+                ) || [],
+
+                shelfSpace: loan.LoanProducts?.map(lp =>
+                    lp.Product?.ShelfProducts?.[0]?.Shelf?.shelf_space || '-'
+                ) || [],
+
+                note: loan.note,
+                startDate: loan.started_at
+            }))
+        );
+
+        // Newest first
+        loans.sort((a, b) => b.loanId - a.loanId);
+
         return res.status(200).json(loans);
-        
+
     } catch (error) {
         console.error("ERROR FINDING ALL LOANS:", error);
-        return res.status(500).json({ message: "An error occurred while retrieving loans." });
+        return res.status(500).json({ message: "ERROR FINDING ALL LOANS: " + error.message });
     }
 };
 
 exports.updateLoanStatus = async (req, res) => {
 try {
+const isAdmin = ['admin', 'root'].includes(req.session.role);
 const userId = req.session.userId;
 const { id } = req.params;
 const { active } = req.body;
@@ -255,12 +301,8 @@ const { active } = req.body;
         });
     }
 
-    // Käyttäjä saa päivittää vain omaa lainaansa.
-    const loan = await Loan.findOne({
-        where: {
-            id: id,
-            user_id: userId
-        }
+     const loan = await Loan.findOne({
+        where: isAdmin ? { id: id } : { id: id, user_id: userId }
     });
 
     if (!loan) {
@@ -288,29 +330,3 @@ const { active } = req.body;
 }
 
 };
-
-
-// exports.updateUserLoans = async (req, res) => {
-//     // Ota lainan id ja päivitä sen lainan määrät, eli mitä osia on palautettu
-//     // Loan productin määrät päivittyy
-//     try{
-//         const {loanId, quantity} = req.body;
-
-//         const result = await Loan.update(
-//             //Quantity on jokaiselle tuotteelle taulussa loanproduct
-//             //Miten Jokaisen tuotteen jokaista lainattua määrää voi päivittää tällä kutsulla?
-//             {quantity: quantity},
-//             {
-//                 where: {
-//                     loan_id: loanId
-//                 },
-//             },
-//         );
-        
-//     } catch (error) {
-//         console.error("ERROR UPDATING LOAN: " + error.message);
-//         return res.status(500).json({message: "ERROR UPDATING LOAN: " + error.message});
-//     }
-
-// };
-
