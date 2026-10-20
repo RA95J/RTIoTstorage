@@ -2,7 +2,6 @@
   <div class="loans-view">
     <header class="page-header">
       <div>
-        <p class="eyebrow">Inventory activity</p>
         <h1>Loans</h1>
         <p class="page-intro">Review active loans and return products when they come back.</p>
       </div>
@@ -12,7 +11,33 @@
       </span>
     </header>
 
-    <p v-if="loading">Ladataan lainoja...</p>
+    <div class="filters">
+    <div class="filter-group">
+      <label for="status">Loan status</label>
+      <select id="status" v-model="statusFilter">
+        <option value="all">All loans</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="filter-group search-group">
+        <label for="search">Search</label>
+        <input
+          id="search"
+          v-model="searchText"
+          type="text"
+          placeholder="Search by user, product, note, loan ID, location..."
+        />
+      </div>
+    </div>
+
+
+    <div v-if="!loading && !error" class="results-info">
+      Found {{ filteredLoans.length }} loan<span v-if="filteredLoans.length !== 1">s</span>
+    </div>
+
+    <p v-if="loading">Loading loans...</p>
     <p v-else-if="error" class="error">{{ error }}</p>
 
     <div v-else>
@@ -21,8 +46,14 @@
         <span>There are no loans to display right now.</span>
       </div>
 
+      <div v-else-if="filteredLoans.length === 0" class="empty-state">
+        <strong>No loans found</strong>
+        <span>No loans match your search or status filter.</span>
+        <button type="button" class="primary-button" @click="clearFilters">Clear filters</button>
+      </div>
+
       <div v-else class="loan-list">
-        <div v-for="loan in loans" :key="loan.loanId" class="loan-card">
+        <div v-for="loan in filteredLoans" :key="loan.loanId" class="loan-card">
           <!-- Vasen palsta: otsikko, meta, tuotteet, nappi -->
           <div class="loan-content">
             <div class="loan-card-header">
@@ -103,7 +134,8 @@ const loans = ref([])
 const loading = ref(true)
 const error = ref('')
 const user = ref(null)
-
+const searchText = ref('')
+const statusFilter = ref('all')
 
 
 const loadAllLoans = async () => {
@@ -218,6 +250,39 @@ const returnLoan = async (loan) => {
     await loadLoans()
 }
 
+
+const filteredLoans = computed(() => {
+  let result = loans.value
+
+  if (statusFilter.value === 'active') {
+    result = result.filter((loan) => loan.active)
+  } else if (statusFilter.value === 'inactive') {
+    result = result.filter((loan) => !loan.active)
+  }
+
+  if (searchText.value.trim()) {
+    // "#8" finds loan 8, same as "8"
+    const query = searchText.value.toLowerCase().trim().replace(/^#/, '')
+
+    result = result.filter((loan) => {
+      const valuesToSearch = [
+        loan.loanId,
+        loan.userName,
+        loan.note,
+        formatDate(loan.startDate),
+        ...(loan.productName ?? []),
+        ...(loan.shelfLocation ?? []),
+        ...(loan.shelfSpace ?? [])
+      ]
+
+      return valuesToSearch.some((value) =>
+        String(value ?? '').toLowerCase().includes(query)
+      )
+    })
+  }
+
+  return result
+})
 
 onMounted(async () => {
   user.value = await getUserInfo()
@@ -598,5 +663,67 @@ input {
 .status-badge:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 220px;
+  margin-bottom: 10px;
+}
+
+.search-group {
+  flex: 1;
+  min-width: 280px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+  align-items: end;
+}
+
+.filter-group label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.filter-group select,
+.filter-group input {
+  width: 100%;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1px solid #cfd8dc;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+
+.filter-group select:focus,
+.filter-group input:focus {
+  outline: 2px solid #90caf9;
+  outline-offset: 1px;
+  border-color: #187f8c;
+}
+
+.results-info {
+  margin-bottom: 12px;
+  font-size: 0.95rem;
+  color: #555;
+}
+
+.empty-state .primary-button {
+  align-self: center;
+}
+
+@media (max-width: 640px) {
+  .filter-group,
+  .search-group {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
 }
 </style>

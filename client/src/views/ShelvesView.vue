@@ -92,8 +92,7 @@ const deleteShelf = async (id) => {
   <section class="shelves-view">
     <header class="page-header">
       <div>
-        <p class="eyebrow">Storage map</p>
-        <h1>Shelves</h1>
+        <h1>Manage Locations</h1>
         <p class="page-intro">Keep warehouse locations clear and easy to find.</p>
       </div>
       <span class="count-badge">{{ shelves.length }} locations</span>
@@ -104,11 +103,11 @@ const deleteShelf = async (id) => {
     <form class="shelf-form" @submit.prevent="saveShelf">
       <div class="field-group">
         <label for="location">Location</label>
-        <input id="location" v-model="location" type="text" placeholder="e.g. Aisle 1" required />
+        <input id="location" v-model="location" type="text" placeholder="f1005" required />
       </div>
       <div class="field-group">
         <label for="shelf-space">Shelf space</label>
-        <input id="shelf-space" v-model="shelfSpace" type="text" placeholder="e.g. A-04" required />
+        <input id="shelf-space" v-model="shelfSpace" type="text" placeholder="a6" required />
       </div>
       <button class="primary-button" type="submit">
         {{ editingId ? 'Update' : 'Add' }}
