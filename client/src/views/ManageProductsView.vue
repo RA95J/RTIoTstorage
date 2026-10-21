@@ -178,12 +178,26 @@ const getShelfLabel = (product) => {
 
 <template>
   <section class="manage-products-page">
-    <h1>Manage Products</h1>
+    <header class="page-header">
+      <div>
+        <h1>Manage Products</h1>
+        <p class="page-intro">Add new products, edit existing ones or remove products.</p>
+      </div>
+      <span class="count-badge">
+        {{ products.length }}
+        products
+      </span>
+    </header>
 
     <p v-if="message" class="message">{{ message }}</p>
 
     <div class="form-card">
-      <h2>{{ isEditing ? 'Edit product' : 'Add product' }}</h2>
+      <div class="card-header">
+        <div>
+          <span class="card-label">{{ isEditing ? 'Editing' : 'New' }}</span>
+          <h2>{{ isEditing ? 'Edit product' : 'Add product' }}</h2>
+        </div>
+      </div>
 
       <form @submit.prevent="saveProduct" class="product-form">
         <div class="form-group">
@@ -276,7 +290,11 @@ const getShelfLabel = (product) => {
     </div>
 
     <div class="table-card">
-      <h2>Product list</h2>
+      <div class="card-header">
+        <div>
+          <h2>Product list</h2>
+        </div>
+      </div>
 
       <table class="product-table">
         <thead>
@@ -296,25 +314,30 @@ const getShelfLabel = (product) => {
         <tbody>
           <tr v-for="product in products" :key="product.id" class="product-row">
             <td data-label="ID">{{ product.id }}</td>
-            <td data-label="Name">{{ product.name }}</td>
+            <td data-label="Name" class="name-cell">{{ product.name }}</td>
             <td data-label="Part number">{{ product.part_number }}</td>
             <td data-label="Manufacturer">{{ product.manufacturer }}</td>
             <td data-label="Hyperlink">{{ product.hyperlink || '-' }}</td>
             <td data-label="Category">{{ getCategoryName(product.category_id) }}</td>
             <td data-label="Shelf">{{ getShelfLabel(product) }}</td>
             <td data-label="Quantity">{{ product.quantity ?? 0 }}</td>
-            <td class="actions">
-              <button class="edit-btn" @click="editProduct(product)">
-                Edit
-              </button>
-              <button class="delete-btn" @click="deleteProduct(product.id)">
-                Delete
-              </button>
+            <td class="actions-cell">
+              <div class="actions">
+                <button class="edit-btn" @click="editProduct(product)">
+                  Edit
+                </button>
+                <button class="delete-btn" @click="deleteProduct(product.id)">
+                  Delete
+                </button>
+              </div>
             </td>
           </tr>
 
           <tr v-if="products.length === 0">
-            <td colspan="9" class="empty-state">No products found.</td>
+            <td colspan="9" class="empty-state">
+              <strong>No products found</strong>
+              <span>There are no products to display right now.</span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -324,46 +347,98 @@ const getShelfLabel = (product) => {
 
 <style scoped>
 .manage-products-page {
-  width: min(1400px, calc(100vw - 48px));
-  max-width: none;
-  margin-left: 50%;
-  transform: translateX(-50%);
-  padding: 24px;
+  width: 100%;
+  min-width: 0;
+  color: #24364a;
+}
+
+/* ---------- Header ---------- */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.eyebrow,
+.card-label {
+  color: #187f8c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1,
+h2 {
+  color: #24364a;
 }
 
 h1 {
-  margin-bottom: 20px;
+  margin-top: 4px;
+  margin-bottom: 0;
+  font-size: 2.1rem;
+  font-weight: 700;
 }
 
 h2 {
-  margin-top: 0;
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
+.page-intro {
+  margin-top: 4px;
+  color: #687789;
+}
+
+.count-badge {
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: #e6f5f4;
+  color: #146c76;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- Message ---------- */
 .message {
   margin-bottom: 16px;
-  padding: 10px 14px;
-  background: #eef6ff;
-  border: 1px solid #cfe4ff;
-  color: #185ea8;
+  padding: 12px 14px;
+  border: 1px solid #cdeae8;
   border-radius: 8px;
+  background: #e6f5f4;
+  color: #146c76;
+  font-weight: 600;
 }
 
+/* ---------- Cards ---------- */
 .form-card,
 .table-card {
   width: 100%;
   min-width: 0;
-  background: #fff;
-  border: 1px solid #e3e8ee;
-  border-radius: 12px;
-  padding: 20px;
+  box-sizing: border-box;
   margin-bottom: 24px;
+  padding: 22px;
+  border: 1px solid #e0e7ed;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.06);
 }
 
+.card-header {
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+/* ---------- Form ---------- */
 .product-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 16px;
-  overflow: visible;
 }
 
 .form-group {
@@ -373,14 +448,28 @@ h2 {
   gap: 6px;
 }
 
+.form-group label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
 .form-group input,
 .form-group select {
   width: 100%;
   min-width: 0;
   padding: 10px 12px;
+  box-sizing: border-box;
   border: 1px solid #cfd8dc;
   border-radius: 8px;
-  font-size: 1rem;
+  background: #fff;
+  font: inherit;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: 2px solid #90caf9;
+  outline-offset: 1px;
+  border-color: #187f8c;
 }
 
 .form-group input[type='number'] {
@@ -392,52 +481,70 @@ h2 {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  padding-top: 6px;
 }
 
 .form-actions button {
-  flex: 1 1 180px;
-  min-width: 0;
+  flex: 0 1 auto;
+  min-width: 160px;
   min-height: 44px;
-  white-space: normal;
 }
 
+/* ---------- Buttons ---------- */
 .primary-btn,
 .secondary-btn,
 .edit-btn,
 .delete-btn {
   border: none;
-  border-radius: 8px;
-  padding: 9px 14px;
+  border-radius: 6px;
+  padding: 10px 15px;
   cursor: pointer;
-  font-weight: 600;
+  font: inherit;
+  font-weight: 700;
   white-space: nowrap;
-  word-break: keep-all;
-  overflow-wrap: normal;
+  transition: background-color 0.2s ease;
 }
 
 .primary-btn,
 .edit-btn {
-  background: #1976d2;
-  color: white;
+  background: #187f8c;
+  color: #fff;
+}
+
+.primary-btn:hover,
+.edit-btn:hover {
+  background: #126a75;
 }
 
 .secondary-btn {
-  background: #eceff1;
+  background: #eef2f6;
   color: #37474f;
 }
 
+.secondary-btn:hover {
+  background: #e1e8ee;
+}
+
 .delete-btn {
-  background: #d32f2f;
-  color: white;
+  background: #fee2e2;
+  color: #991b1b;
 }
 
-.table-card {
-  overflow: visible;
+.delete-btn:hover {
+  background: #fecaca;
 }
 
+.primary-btn:focus-visible,
+.secondary-btn:focus-visible,
+.edit-btn:focus-visible,
+.delete-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* ---------- Table ---------- */
 .product-table {
   width: 100%;
-  min-width: 0;
   table-layout: fixed;
   border-collapse: collapse;
 }
@@ -445,14 +552,48 @@ h2 {
 .product-table th,
 .product-table td {
   padding: 12px;
-  border-bottom: 1px solid #edf1f5;
+  border-bottom: 1px solid #e5ecef;
   text-align: left;
-  overflow-wrap: break-word;
-  word-break: normal;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 .product-table th {
-  background: #f8fafc;
+  background: #f7fafb;
+  color: #778596;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.product-table th:first-child {
+  border-top-left-radius: 8px;
+}
+
+.product-table th:last-child {
+  border-top-right-radius: 8px;
+}
+
+.product-table tbody tr:hover {
+  background: #f7fafb;
+}
+
+.name-cell {
+  font-weight: 600;
+}
+
+/* Column widths on desktop: narrow ID, fixed-width actions */
+.product-table th:first-child {
+  width: 56px;
+}
+
+.product-table th:last-child {
+  width: 190px;
+}
+
+.actions-cell {
+  vertical-align: middle;
 }
 
 .actions {
@@ -461,30 +602,109 @@ h2 {
 }
 
 .actions button {
-  flex: 1 1 auto;
-  min-width: max-content;
-  white-space: nowrap;
-  overflow: visible;
+  flex: 1 1 0;
+  padding: 8px 12px;
 }
 
 .empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 36px;
+  border: 1px dashed #cbd7df;
+  border-radius: 10px;
+  color: #687789;
   text-align: center;
-  color: #777;
-  padding: 24px;
 }
 
+.empty-state strong {
+  color: #24364a;
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 1199px) {
-  .manage-products-page {
+  .table-card {
+    overflow-x: hidden;
+  }
+
+  .product-table,
+  .product-table tbody,
+  .product-table tr,
+  .product-table td {
+    display: block;
     width: 100%;
-    padding: 16px 0;
-    margin-left: 0;
-    transform: none;
+  }
+
+  .product-table thead {
+    display: none;
+  }
+
+  /* Each product becomes a small card, like the loan cards */
+  .product-table tr.product-row {
+    margin-bottom: 14px;
+    padding: 8px 16px;
+    border: 1px solid #e0e7ed;
+    border-radius: 10px;
+    background: #f7fafb;
+  }
+
+  .product-table tbody tr:hover {
+    background: #f7fafb;
+  }
+
+  .product-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid #e5ecef;
+    text-align: right;
+  }
+
+  .product-table td::before {
+    flex: 0 0 40%;
+    color: #778596;
+    content: attr(data-label);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  /* Actions become a full-width button row at the bottom of the product card */
+  .product-table td.actions-cell {
+    display: block;
+    padding-top: 14px;
+    border-bottom: 0;
+  }
+
+  .product-table td.actions-cell::before {
+    display: none;
+  }
+
+  .actions button {
+    min-height: 44px;
+  }
+
+  .product-table td.empty-state {
+    display: flex;
+    text-align: center;
+    border-bottom: 1px dashed #cbd7df;
+  }
+
+  .product-table td.empty-state::before {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    gap: 14px;
   }
 
   .form-card,
   .table-card {
     padding: 16px;
-    border-radius: 8px;
   }
 
   .product-form {
@@ -504,85 +724,11 @@ h2 {
 
   .form-actions button {
     width: 100%;
-    flex-basis: auto;
+    min-width: 0;
   }
 
-  .product-table th,
-  .product-table td {
-    padding: 10px;
-  }
-
-  .table-card {
-    overflow-x: hidden;
-  }
-
-  .product-table,
-  .product-table tbody,
-  .product-table tr,
-  .product-table td {
-    display: block;
-    width: 100%;
-  }
-
-  .product-table thead {
-    display: none;
-  }
-
-  .product-table tr.product-row {
-    margin-bottom: 12px;
-    padding: 8px;
-    border: 1px solid #edf1f5;
-    border-radius: 8px;
-    background: #fbfcfe;
-  }
-
-  .product-table td {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    border-bottom: 0;
-    overflow-wrap: break-word;
-    word-break: normal;
-    text-align: right;
-  }
-
-  .product-table td::before {
-    flex: 0 0 40%;
-    color: #52606d;
-    content: attr(data-label);
-    font-weight: 600;
-    text-align: left;
-  }
-
-  .product-table td.actions {
-    display: flex;
-    justify-content: stretch;
-    gap: 8px;
-    padding-top: 14px;
-  }
-
-  .product-table td.actions::before,
-  .product-table td.empty-state::before {
-    display: none;
-  }
-
-  .product-table td.actions button {
-    flex: 1 1 auto;
-    min-width: max-content;
-    min-height: 44px;
-    white-space: nowrap;
-    word-break: keep-all;
-    overflow-wrap: normal;
-    overflow: visible;
-  }
-
-  .product-table td.empty-state {
-    display: block;
-    text-align: center;
-  }
-
-  .actions {
-    flex-direction: row;
+  h1 {
+    font-size: 1.7rem;
   }
 }
 </style>

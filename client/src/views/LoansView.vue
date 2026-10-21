@@ -58,7 +58,6 @@
           <div class="loan-content">
             <div class="loan-card-header">
               <div>
-                <span class="card-label">Loan</span>
                 <h2>#{{ loan.loanId }}</h2>
               </div>
               <button
