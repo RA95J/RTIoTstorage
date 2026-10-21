@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '../api'
+import {getUserInfo} from '../helpers'
 
 const router = useRouter()
 const route = useRoute()
@@ -9,21 +10,12 @@ const route = useRoute()
 // --- user state (from the API) ---
 const user = ref(null)
 
-async function fetchUser() {
-  try {
-    const { data } = await api.get('/auth/me')
-    user.value = data
-  } catch {
-    user.value = null // 401 or network error: treat as logged out
-  }
-}
-
 // Load on mount, and again after navigation if we have no user yet
 // (e.g. right after login redirects away from /login)
 onMounted(fetchUser)
 watch(
   () => route.fullPath,
-  () => { if (!user.value) fetchUser() }
+  () => { if (!user.value) getUserInfo() }
 )
 
 const isRoot = computed(() => user.value?.role === 'root')

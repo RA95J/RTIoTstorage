@@ -1,4 +1,5 @@
 const { Product, ShelfProduct, Shelf } = require('../models/associations');
+const sequelize = require('../models/index');
 const { Op } = require('sequelize');
 
 // Reusable include: product with the shelf_id of its shelf row
@@ -55,7 +56,7 @@ exports.findByProductId = async (req, res) => {
         const product = await Product.findByPk(id, { include: includeShelfId });
 
         if (!product) {
-            return res.status(404).send({ message: "Product not found" });
+            return res.status(404).send({ message: "Product not found FINDPRODUCTBYID-Route" });
         }
 
         res.status(200).json(product);
@@ -130,7 +131,7 @@ exports.updateProduct = async (req, res) => {
 
         const existingProduct = await Product.findByPk(id);
         if (!existingProduct) {
-            return res.status(404).json({ message: "Product not found" });
+            return res.status(404).json({ message: "Product not found UPDATEPRODUCT-Route" });
         }
 
         await Product.update(
@@ -202,6 +203,64 @@ exports.updateQuantity = async (req, res) => {
     }
 };
 
+exports.updateQuantities = async (req, res) => {
+    let t;
+    try {
+        const { updates } = req.body; // Each quantity: positive adds, negative subtracts
+
+        if (!Array.isArray(updates) || updates.length === 0) {
+            return res.status(400).json({ message: "Missing required field: updates (non-empty array)" });
+        }
+
+        const valid = updates.every(
+            (u) => u && u.id && typeof u.quantity === 'number'
+        );
+        if (!valid) {
+            return res.status(400).json({ message: "Each update needs: id, quantity (number)" });
+        }
+
+        // Reject duplicate ids so the same product isn't changed twice in one request
+        const ids = updates.map((u) => u.id);
+        if (new Set(ids).size !== ids.length) {
+            return res.status(400).json({ message: "Duplicate product ids in updates" });
+        }
+
+        t = await sequelize.transaction();
+        const updatedProducts = [];
+
+        for (const { id, quantity } of updates) {
+            // Lock the row so concurrent requests can't overwrite each other
+            const product = await Product.findByPk(id, {
+                transaction: t,
+                lock: t.LOCK.UPDATE,
+            });
+
+            if (!product) {
+                await t.rollback();
+                return res.status(404).json({ message: `Product ${id} wasn't found!` });
+            }
+
+            const newQuantity = product.quantity + quantity;
+
+            // Make sure the quantity doesn't go negative
+            if (newQuantity < 0) {
+                await t.rollback();
+                return res.status(400).json({ message: `Quantity cannot be negative for product ${id}!` });
+            }
+
+            await product.update({ quantity: newQuantity }, { transaction: t });
+            updatedProducts.push(product);
+        }
+
+        await t.commit();
+
+        res.status(200).json({ message: "Quantities updated successfully", products: updatedProducts });
+    } catch (error) {
+        if (t) await t.rollback();
+        res.status(500).json({ message: "ERROR UPDATING QUANTITIES: " + error.message });
+    }
+};
+
 exports.deleteProduct = async (req, res) => {
     try {
         const { id } = req.params;
@@ -219,7 +278,7 @@ exports.deleteProduct = async (req, res) => {
         });
 
         if (deletedCount === 0) {
-            return res.status(404).json({ message: "Product not found" });
+            return res.status(404).json({ message: "Product not found DELETE-Route" });
         }
 
         res.status(200).json({ message: "Product deleted successfully" });

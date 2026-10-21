@@ -130,6 +130,7 @@ import { ref, onMounted, computed } from 'vue'
 import api from '../api'
 import getUserInfo from '../helpers'
 const loans = ref([])
+const products = ref([])
 const loading = ref(true)
 const error = ref('')
 const user = ref(null)
@@ -223,7 +224,7 @@ const validateQuantity = (loan, index) => {
   }
 };
 
-const returnLoan = async (loan) => {
+const returnLoan = async (loan, productId) => {
   try {
     const updates = loan.productId.map((productId, index) => {
       const originalAmount = Number(loan.amount[index])
@@ -234,6 +235,12 @@ const returnLoan = async (loan) => {
         productId,
         quantity: updatedQuantity
       }
+    })
+
+
+    // How to update all products that are returned?
+    await api.put(`/product/updqty/${productId}`, {
+      quantity: returnAmount
     })
 
     await api.put('/loanproduct/return', {
