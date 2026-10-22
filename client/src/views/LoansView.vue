@@ -3,7 +3,7 @@
     <header class="page-header">
       <div>
         <h1>Loans</h1>
-        <p class="page-intro">Review active loans and return products when they come back.</p>
+        <p class="page-intro">View active and inactive loans, and return products.</p>
       </div>
       <span class="count-badge">
         {{ loans.filter(loan => loan.active).length }}
@@ -16,6 +16,7 @@
       <label for="status">Loan status</label>
       <select id="status" v-model="statusFilter">
         <option value="all">All loans</option>
+        <option v-if="isAdmin" value="mine">My loans</option>
         <option value="active">Active</option>
         <option value="inactive">Inactive</option>
       </select>
@@ -252,6 +253,14 @@ const returnLoan = async (loan) => {
 
 const filteredLoans = computed(() => {
   let result = loans.value
+
+  if (statusFilter.value === 'mine') {
+    result = result.filter((loan) => Number(loan.userId) === Number(user.value?.id))
+  } else if (statusFilter.value === 'active') {
+    result = result.filter((loan) => loan.active)
+  } else if (statusFilter.value === 'inactive') {
+    result = result.filter((loan) => !loan.active)
+  }
 
   if (statusFilter.value === 'active') {
     result = result.filter((loan) => loan.active)
