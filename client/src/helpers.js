@@ -1,12 +1,15 @@
+// helpers.js
+import { ref } from 'vue'
 import api from './api'
 
-export const getUserInfo = async () => {
+export const user = ref(null)
+
+export async function getUserInfo() {
   try {
     const res = await api.get('/auth/me')
-    return res.data
-  } catch {
-    return null   // not logged in (401)
+    user.value = res.data
+  } catch (err) {
+    console.error('/auth/me failed:', err.response?.status, err.response?.data || err.message)
+    user.value = null
   }
 }
-
-export default getUserInfo

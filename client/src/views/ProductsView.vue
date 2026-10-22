@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import api from '../api'
-import getUserInfo from '../helpers'
+import {user, getUserInfo} from '../helpers'
 
 const products = ref([])
 const categories = ref([])
@@ -9,7 +9,7 @@ const selectedCategory = ref('')
 const searchText = ref('')
 const cart = ref([])
 const showCart = ref(false)
-const user = ref(null)
+//const user = ref(null)
 const loanNote = ref('')
 const submitting = ref(false)
 // tree-routen palauttamat category id:t

@@ -2,17 +2,17 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '../api'
-import {getUserInfo} from '../helpers'
+import {user, getUserInfo} from '../helpers'
 
 const router = useRouter()
 const route = useRoute()
 
 // --- user state (from the API) ---
-const user = ref(null)
+//const user = ref(null)
 
 // Load on mount, and again after navigation if we have no user yet
 // (e.g. right after login redirects away from /login)
-onMounted(fetchUser)
+onMounted(getUserInfo)
 watch(
   () => route.fullPath,
   () => { if (!user.value) getUserInfo() }

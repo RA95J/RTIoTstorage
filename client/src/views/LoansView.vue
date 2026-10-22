@@ -128,12 +128,12 @@
 import { ref, onMounted, computed } from 'vue'
 //import axios from 'axios'
 import api from '../api'
-import getUserInfo from '../helpers'
+import {user, getUserInfo} from '../helpers'
 const loans = ref([])
-const products = ref([])
+//const products = ref([])
 const loading = ref(true)
 const error = ref('')
-const user = ref(null)
+//const user = ref(null)
 const searchText = ref('')
 const statusFilter = ref('all')
 
@@ -224,36 +224,58 @@ const validateQuantity = (loan, index) => {
   }
 };
 
-const returnLoan = async (loan, productId) => {
+const returnLoan = async (loan) => {
+  // if (isReturning.value) return
+  // isReturning.value = true
+
   try {
-    const updates = loan.productId.map((productId, index) => {
+    const stockUpdates = []
+    const loanUpdates = []
+
+    loan.productId.forEach((productId, index) => {
       const originalAmount = Number(loan.amount[index])
       const returnAmount = Number(loan.returnAmount[index] || 0)
-      const updatedQuantity = Math.max(0, originalAmount - returnAmount)
 
-      return {
-        productId,
-        quantity: updatedQuantity
+      if (Number.isNaN(originalAmount) || Number.isNaN(returnAmount) || returnAmount < 0) {
+        throw new Error('Invalid amount')
       }
+      if (returnAmount > originalAmount) {
+        throw new Error('Cannot return more than was loaned')
+      }
+
+      // Stock gets back what was returned (backend adds this)
+      if (returnAmount > 0) {
+        stockUpdates.push({ id: productId, quantity: returnAmount })
+      }
+
+      // Loan record keeps what is still outstanding
+      loanUpdates.push({
+        productId,
+        quantity: originalAmount - returnAmount,
+      })
     })
 
+    if (stockUpdates.length === 0) {
+      alert('Nothing to return.')
+      return
+    }
 
-    // How to update all products that are returned?
-    await api.put(`/product/updqty/${productId}`, {
-      quantity: returnAmount
-    })
+    // One request updates all returned products
+    await api.put('/products/quantities', { updates: stockUpdates })
 
     await api.put('/loanproduct/return', {
       loanId: loan.loanId,
-      updates
+      updates: loanUpdates,
     })
 
     console.log('Products returned successfully.')
   } catch (error) {
     console.error('Error returning loan:', error)
-  }
-
+    alert(error.response?.data?.message || error.message)
+  } finally {
+    //isReturning.value = false
     await loadLoans()
+  }
 }
 
 

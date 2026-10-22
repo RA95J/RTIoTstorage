@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api from '../api'
-import { getUserInfo } from '../helpers'
+import {getUserInfo} from '../helpers'
 
 const users = ref([])
 const loading = ref(false)
