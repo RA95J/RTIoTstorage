@@ -1,8 +1,50 @@
 <script setup>
+// import { ref } from 'vue'
+// import { useRouter } from 'vue-router'
+// //import axios from 'axios'
+// import api from '../api'
+// const router = useRouter()
+
+// const username = ref('')
+// const password = ref('')
+// const error = ref('')
+// const loading = ref(false)
+
+// const login = async () => {
+//   error.value = ''
+//   loading.value = true
+
+//   try {
+//     const res = await api.post('/auth/login', {
+//       username: username.value,
+//       password: password.value
+//     })
+
+//     const user = res.data.user
+
+//     localStorage.setItem('user', JSON.stringify(user))
+//     localStorage.setItem('userId', user.id)
+//     localStorage.setItem('role', user.role)
+
+//     window.dispatchEvent(new Event('storage'))
+
+//     if (user.role === 'admin') {
+//       router.push('/manage-products')
+//     } else {
+//       router.push('/products')
+//     }
+//   } catch (err) {
+//     console.error('Login error:', err)
+//     error.value = err.response?.data?.message || 'Login failed'
+//   } finally {
+//     loading.value = false
+//   }
+// }
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-//import axios from 'axios'
 import api from '../api'
+import { user } from '../helpers'
+
 const router = useRouter()
 
 const username = ref('')
@@ -20,19 +62,9 @@ const login = async () => {
       password: password.value
     })
 
-    const user = res.data.user
+    user.value = res.data.user
 
-    localStorage.setItem('user', JSON.stringify(user))
-    localStorage.setItem('userId', user.id)
-    localStorage.setItem('role', user.role)
-
-    window.dispatchEvent(new Event('storage'))
-
-    if (user.role === 'admin') {
-      router.push('/manage-products')
-    } else {
-      router.push('/products')
-    }
+    router.push(user.value.role === 'admin' ? '/manage-products' : '/products')
   } catch (err) {
     console.error('Login error:', err)
     error.value = err.response?.data?.message || 'Login failed'
@@ -40,6 +72,7 @@ const login = async () => {
     loading.value = false
   }
 }
+
 </script>
 
 <template>

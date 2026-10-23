@@ -128,12 +128,12 @@
 import { ref, onMounted, computed } from 'vue'
 //import axios from 'axios'
 import api from '../api'
-import {user, getUserInfo} from '../helpers'
+import {getUserInfo} from '../helpers'
 const loans = ref([])
-//const products = ref([])
+const products = ref([])
 const loading = ref(true)
 const error = ref('')
-//const user = ref(null)
+const user = ref(null)
 const searchText = ref('')
 const statusFilter = ref('all')
 

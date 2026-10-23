@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api from '../api'
-import {getUserInfo} from '../helpers'
+//import {getUserInfo} from '../helpers'
 
 const users = ref([])
 const loading = ref(false)
@@ -113,7 +113,7 @@ const resetForm = () => {
 }
 
 onMounted(async () => {
-  currentUser.value = await getUserInfo()
+  currentUser.value = await fetchUsers()
   if (!currentUser.value) return
   await fetchUsers()
 })
