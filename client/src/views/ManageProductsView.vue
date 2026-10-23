@@ -121,6 +121,10 @@ const saveProduct = async () => {
 }
 
 const editProduct = (product) => {
+  
+  const shelfProduct = product.ShelfProducts?.[0]
+  const shelfId = shelfProduct?.shelf_id ?? product.shelf_id
+
   form.value = {
     id: product.id,
     name: product.name ?? '',
@@ -128,11 +132,14 @@ const editProduct = (product) => {
     hyperlink: product.hyperlink ?? '',
     manufacturer: product.manufacturer ?? '',
     category_id: product.category_id ?? '',
-    shelf_id: product.shelf_id ?? '',
+    shelf_id: shelfId ?? '',
     quantity: product.quantity ?? ''
   }
 
-  const shelf = shelves.value.find(s => s.id === product.shelf_id)
+  const shelf = shelves.value.find(
+    s => Number(s.id) === Number(shelfId)
+  )
+
   selectedLocation.value = shelf ? shelf.location : ''
 
   isEditing.value = true
