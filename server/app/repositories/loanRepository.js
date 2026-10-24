@@ -6,11 +6,11 @@ const ShelfProduct = require('../models/shelfProductModel');
 const Shelf = require('../models/shelfModel');
 
 // Returns true if the logged-in user is an admin
-const isAdminUser = async (userId) => {
-    if (!userId) return false;
-    const currentUser = await User.findByPk(userId);
-    return currentUser?.role === 'admin';   // adjust field name if your model differs
-};
+// const isAdminUser = async (userId) => {
+//     if (!userId) return false;
+//     const currentUser = await User.findByPk(userId);
+//     return currentUser?.role === 'admin' || 'root';   // adjust field name if your model differs
+// };
 
 exports.createLoan = async (req, res) => {
     try {
@@ -217,9 +217,9 @@ exports.getAllLoans = async (req, res) => {
             return res.status(401).json({ message: 'Login required.' });
         }
 
-        if (!(await isAdminUser(userId))) {
-            return res.status(403).json({ message: 'Admin access required.' });
-        }
+        // if (!(await isAdminUser(userId))) {
+        //     return res.status(403).json({ message: 'Admin access required.' });
+        // }
 
         // Same query as getMyLoans, but for every user
         const users = await User.findAll({
