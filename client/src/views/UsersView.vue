@@ -123,9 +123,8 @@ onMounted(async () => {
   <div class="user-view">
     <header class="page-header">
       <div>
-        <p class="eyebrow">Access control</p>
         <h1>Users</h1>
-        <p class="page-intro">Manage warehouse accounts and their permissions.</p>
+        <p class="page-intro">Manage users and their permissions.</p>
       </div>
       <span class="count-badge">{{ users.length }} accounts</span>
     </header>

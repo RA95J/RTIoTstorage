@@ -254,9 +254,12 @@ const getShelfLabel = (product) => {
 
 <template>
   <section class="products-page">
-    <div class="page-header">
-      <h1>Products</h1>
+    <header class="page-header">
+    <div>
+      <h1 style="font-weight: bold;">Products</h1>
+      <p class="page-intro">Browse products, check stock, and create loans.</p>
     </div>
+    </header>
 
     <div class="filters">
       <div class="filter-group">
@@ -491,9 +494,9 @@ const getShelfLabel = (product) => {
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 28px;
 }
 
 h1 {
@@ -1074,4 +1077,10 @@ input:disabled {
     transition: none;
   }
 }
+
+.page-intro {
+  margin-top: 4px;
+  color: #687789;
+}
+
 </style>

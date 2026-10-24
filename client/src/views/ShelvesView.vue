@@ -93,7 +93,7 @@ const deleteShelf = async (id) => {
     <header class="page-header">
       <div>
         <h1>Manage Locations</h1>
-        <p class="page-intro">Keep warehouse locations clear and easy to find.</p>
+        <p class="page-intro">Add, edit, or delete shelf locations in the warehouse.</p>
       </div>
       <span class="count-badge">{{ shelves.length }} locations</span>
     </header>
