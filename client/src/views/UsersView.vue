@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api from '../api'
+import {auth} from '../auth'
 //import {getUserInfo} from '../helpers'
 
 const users = ref([])
@@ -8,7 +9,7 @@ const loading = ref(false)
 const error = ref('')
 const isEditing = ref(false)
 const editingUserId = ref(null)
-const currentUser = ref(null)
+//const currentUser = ref(null)
 
 const form = ref({
   username: '',
@@ -113,8 +114,8 @@ const resetForm = () => {
 }
 
 onMounted(async () => {
-  currentUser.value = await fetchUsers()
-  if (!currentUser.value) return
+  auth.user.value = await fetchUsers()
+  if (!auth.user.value) return
   await fetchUsers()
 })
 </script>
@@ -195,12 +196,12 @@ onMounted(async () => {
           <td>{{ user.role }}</td>
           <td class="actions">
             <button
-            v-if="user.role !== 'root' && (user.role === 'user' || currentUser?.role === 'root')" 
+            v-if="user.role !== 'root' && (user.role === 'user' || auth.user?.role === 'root')" 
             class="secondary-button" @click="editUser(user)">
               Edit
             </button>
             <button
-            v-if="user.role !== 'root' && (user.role === 'user' || currentUser?.role === 'root')"
+            v-if="user.role !== 'root' && (user.role === 'user' || auth.user?.role === 'root')"
             class="danger-button" @click="deleteUser(user.id)">  
               Delete
             </button>

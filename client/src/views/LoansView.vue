@@ -129,12 +129,13 @@
 import { ref, onMounted, computed } from 'vue'
 //import axios from 'axios'
 import api from '../api'
-import {getUserInfo} from '../helpers'
+//import {getUserInfo} from '../helpers'
+import {auth} from '../auth'
 const loans = ref([])
 const products = ref([])
 const loading = ref(true)
 const error = ref('')
-const user = ref(null)
+//const user = ref(null)
 const searchText = ref('')
 const statusFilter = ref('all')
 
@@ -173,7 +174,7 @@ const fetchUserLoans = async () => {
 }
 
 
-const isAdmin = computed(() => ['admin', 'root'].includes(user.value?.role))
+const isAdmin = computed(() => ['admin', 'root'].includes(auth.user.value?.role))
 
 const loadLoans = async () => {
   if (isAdmin.value) {
@@ -284,7 +285,7 @@ const filteredLoans = computed(() => {
   let result = loans.value
 
   if (statusFilter.value === 'mine') {
-    result = result.filter((loan) => Number(loan.userId) === Number(user.value?.id))
+    result = result.filter((loan) => Number(loan.userId) === Number(auth.user.value?.id))
   } else if (statusFilter.value === 'active') {
     result = result.filter((loan) => loan.active)
   } else if (statusFilter.value === 'inactive') {
@@ -322,8 +323,8 @@ const filteredLoans = computed(() => {
 })
 
 onMounted(async () => {
-  user.value = await getUserInfo()
-  if (!user.value) {
+  auth.user.value =  auth.fetchMe()
+  if (!auth.user.value) {
     loading.value = false   
     return
   }

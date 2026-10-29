@@ -1,10 +1,11 @@
 <script setup>
+/*
 import { ref, computed } from 'vue'
 import Navbar from './components/Navbar.vue'
 import { useRoute } from 'vue-router'
-
+import {auth} from './auth.js'
 //Tässä haetaan user LocalStoragesta
-const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))
+//const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))
 const route = useRoute()
 
 // päivittyy kirjautumisen jäläkeen
@@ -13,19 +14,26 @@ window.addEventListener('storage', () => {
 })
 
 // Tässä tarkistus onko käyttäjä kirjautunut sisään
-const isLoggedIn = computed(() => !!user.value)
-
+const isLoggedIn = computed(() => !!auth.user.value)
+*/
+import { auth } from './auth'
+import Navbar from './components/Navbar.vue'   // adjust to your real path and name
 </script>
 
 <template>
+  <Navbar v-if="auth.user" />
+  <router-view />
+</template>
+
+<!-- template>
   <div class="app-layout">
-    <Navbar v-if="isLoggedIn" /> 
+    <Navbar v-if="auth.user" /> 
 
     <main class="page-content" :class="{ 'page-content--wide': route.path === '/products' }">
       <router-view />
     </main>
   </div>
-</template>
+</template-->
 
 <style scoped>
 .app-layout {

@@ -1,31 +1,19 @@
 <script setup lang="js">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import api from '../api'
-import {user, getUserInfo} from '../helpers'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { auth } from '../auth'
 
 const router = useRouter()
-const route = useRoute()
 
-// --- user state (from the API) ---
-//const user = ref(null)
-
-// Load on mount, and again after navigation if we have no user yet
-// (e.g. right after login redirects away from /login)
-onMounted(getUserInfo)
-watch(
-  () => route.fullPath,
-  () => { if (!user.value) getUserInfo() }
-)
-
-const isRoot = computed(() => user.value?.role === 'root')
-const isAdmin = computed(() => user.value?.role === 'admin')
-const isUser = computed(() => user.value?.role === 'user')
+// --- role helpers (auth.user is filled by the router guard) ---
+const isRoot = computed(() => auth.user?.role === 'root')
+const isAdmin = computed(() => auth.user?.role === 'admin')
+const isUser = computed(() => auth.user?.role === 'user')
 const isStaff = computed(() => isAdmin.value || isRoot.value)
 const isLoggedIn = computed(() => isUser.value || isStaff.value)
 
-const initial = computed(() => user.value?.username?.charAt(0).toUpperCase() ?? '')
-const roleClass = computed(() => `role-${user.value?.role ?? 'user'}`)
+const initial = computed(() => auth.user?.username?.charAt(0).toUpperCase() ?? '')
+const roleClass = computed(() => `role-${auth.user?.role ?? 'user'}`)
 
 // --- dropdown state ---
 const open = ref(false)
@@ -59,13 +47,9 @@ onBeforeUnmount(() => {
 
 // --- logout ---
 const logout = async () => {
-  try {
-    await api.post('/auth/logout')
-  } finally {
-    user.value = null
-    close()
-    router.push('/login')
-  }
+  close()
+  await auth.logout()
+  router.push('/login')
 }
 </script>
 
@@ -83,7 +67,7 @@ const logout = async () => {
         <router-link v-if="isStaff" to="/users">Users</router-link>
       </div>
 
-      <div v-if="user" ref="root" class="account">
+      <div v-if="auth.user" ref="root" class="account">
         <button
           ref="toggleButton"
           class="account-trigger"
@@ -94,7 +78,7 @@ const logout = async () => {
           @click="toggle"
         >
           <span class="avatar" aria-hidden="true">{{ initial }}</span>
-          <span class="trigger-name">{{ user.username }}</span>
+          <span class="trigger-name">{{ auth.user.username }}</span>
           <svg class="chevron" :class="{ flipped: open }" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
             <path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -105,22 +89,22 @@ const logout = async () => {
             <dl>
               <div class="row">
                 <dt>Username</dt>
-                <dd>{{ user.username }}</dd>
+                <dd>{{ auth.user.username }}</dd>
               </div>
               <div class="row">
                 <dt>Email</dt>
-                <dd class="email">{{ user.email }}</dd>
+                <dd class="email">{{ auth.user.email }}</dd>
               </div>
               <div class="row">
                 <dt>Role</dt>
-                <dd><span class="role" :class="roleClass">{{ user.role }}</span></dd>
+                <dd><span class="role" :class="roleClass">{{ auth.user.role }}</span></dd>
               </div>
             </dl>
           </div>
         </Transition>
       </div>
 
-      <button v-if="user" class="logout-btn" @click="logout">Logout</button>
+      <button v-if="auth.user" class="logout-btn" @click="logout">Logout</button>
     </div>
   </nav>
 </template>
