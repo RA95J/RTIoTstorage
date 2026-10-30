@@ -15,8 +15,8 @@
     <div class="filter-group">
       <label for="status">Loan status</label>
       <select id="status" v-model="statusFilter">
-        <option value="all">All loans</option>
-        <option v-if="isAdmin" value="mine">My loans</option>
+        <option v-if="isAdmin" value="all">All loans</option>
+        <option value="mine">My loans</option>
         <option value="active">Active</option>
         <option value="inactive">Inactive</option>
       </select>
@@ -174,7 +174,7 @@ const fetchUserLoans = async () => {
 }
 
 
-const isAdmin = computed(() => ['admin', 'root'].includes(auth.user.value?.role))
+const isAdmin = computed(() => ['admin', 'root'].includes(auth.user?.role))
 
 const loadLoans = async () => {
   if (isAdmin.value) {
@@ -285,18 +285,18 @@ const filteredLoans = computed(() => {
   let result = loans.value
 
   if (statusFilter.value === 'mine') {
-    result = result.filter((loan) => Number(loan.userId) === Number(auth.user.value?.id))
+    result = result.filter((loan) => Number(loan.userId) === Number(auth.user?.id))
   } else if (statusFilter.value === 'active') {
     result = result.filter((loan) => loan.active)
   } else if (statusFilter.value === 'inactive') {
     result = result.filter((loan) => !loan.active)
   }
 
-  if (statusFilter.value === 'active') {
-    result = result.filter((loan) => loan.active)
-  } else if (statusFilter.value === 'inactive') {
-    result = result.filter((loan) => !loan.active)
-  }
+  // if (statusFilter.value === 'active') {
+  //   result = result.filter((loan) => loan.active)
+  // } else if (statusFilter.value === 'inactive') {
+  //   result = result.filter((loan) => !loan.active)
+  // }
 
   if (searchText.value.trim()) {
     // "#8" finds loan 8, same as "8"
