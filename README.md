@@ -14,5 +14,8 @@ Here is a sort version how to start this project.
 2. Go to commandline, enter cd server
 3. Enter to the CLI: npm install express mysql2 body-parser cors --save
 4. Enter to the CLI: npm install -g nodemon
-5. Enter to the CLI: nodemon server.js
-6. Go to client side: cd client , then enter: npm run dev
+5. Enter to the CLI: npm i zog
+6. Enter to the CLI: npm install vee-validate @vee-validate/zod --legacy-peer-deps
+7. Enter to the CLI: npm i pinia (ei vielä varma)
+8. Enter to the CLI: nodemon server.js
+9. Go to client side: cd client , then enter: npm run dev
