@@ -200,10 +200,14 @@ const closeCart = () => {
 }
 
 const makeLoan = async () => {
+
   if (cart.value.length === 0 || submitting.value) return
 
   submitting.value = true
   try {
+      
+    const stockUpdates = []
+
     const loanData = {
       userId: user.value.id,
       note: loanNote.value.trim(),
@@ -219,11 +223,13 @@ const makeLoan = async () => {
         productId: item.product_id,
         quantity: item.quantity
       })
-
-      await api.put(`/products/updqty/${item.product_id}`, {
-        quantity: -item.quantity
-      })
+      stockUpdates.push({id: item.product_id, quantity: -item.quantity})
+      // await api.put(`/products/updqty/${item.product_id}`, {
+      //   quantity: -item.quantity
+      // })
     }
+
+    await api.put('/products/quantities', { updates: stockUpdates})
 
     await loadProducts()
 
