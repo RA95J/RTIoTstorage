@@ -202,7 +202,7 @@ exports.updateProduct = async (req, res) => {
 //         res.status(500).json({ message: "ERROR UPDATING QUANTITY: " + error.message });
 //     }
 // };
-
+/*
 exports.updateQuantities = async (req, res) => {
     let t;
     try {
@@ -260,7 +260,8 @@ exports.updateQuantities = async (req, res) => {
         res.status(500).json({ message: "ERROR UPDATING QUANTITIES: " + error.message });
     }
 };
-
+*/
+// For loaning, we decrease amount from stock
 exports.decreaseQuantities = async (req, res) => {
     let t;
     try {
@@ -325,6 +326,8 @@ exports.decreaseQuantities = async (req, res) => {
     }
 };
 
+// For lreturning, we increase amount to stock
+
 exports.increaseQuantities = async (req, res) => {
     let t;
     try {
@@ -356,7 +359,7 @@ exports.increaseQuantities = async (req, res) => {
 
             // The loan row: "how many are still out for this loan?"
             const loanProduct = await LoanProduct.findOne({
-                where: { loanId, productId },
+                where: { loan_id: loanId, product_id: productId },
                 transaction: t,
                 lock: t.LOCK.UPDATE,
             });
@@ -398,7 +401,7 @@ exports.increaseQuantities = async (req, res) => {
                 productId,
                 returned: quantity,
                 stillToReturn,
-                totalLoaned: loanProduct.totalQuantity,
+                totalLoaned: loanProduct.total_quantity,
                 stockNow: product.quantity,
             });
         }
