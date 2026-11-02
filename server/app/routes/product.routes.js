@@ -17,7 +17,7 @@ router.put('/quantities', updateQuantities);
 
 router.put('/:id', requireRole('admin', 'root'), updateProduct);
 
-router.put('/updqty/:id', updateQuantity);
+//router.put('/updqty/:id', updateQuantity);
 
 router.delete('/:id', requireRole('admin', 'root'), deleteProduct);
 
