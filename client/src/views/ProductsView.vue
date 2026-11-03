@@ -223,13 +223,14 @@ const makeLoan = async () => {
         productId: item.product_id,
         quantity: item.quantity
       })
-      stockUpdates.push({id: item.product_id, quantity: -item.quantity})
+      stockUpdates.push({id: item.product_id, quantity: item.quantity})
       // await api.put(`/products/updqty/${item.product_id}`, {
       //   quantity: -item.quantity
       // })
     }
 
-    await api.put('/products/quantities', { updates: stockUpdates})
+    //Loaning decreases amounts in stock
+    await api.put('/products/decreaseqty', { updates: stockUpdates})
 
     await loadProducts()
 

@@ -227,8 +227,6 @@ const validateQuantity = (loan, index) => {
 };
 
 const returnLoan = async (loan) => {
-  // if (isReturning.value) return
-  // isReturning.value = true
 
   try {
     const stockUpdates = []
@@ -247,7 +245,7 @@ const returnLoan = async (loan) => {
 
       // Stock gets back what was returned (backend adds this)
       if (returnAmount > 0) {
-        stockUpdates.push({ id: productId, quantity: returnAmount })
+        stockUpdates.push({ productId: productId, quantity: returnAmount })
       }
 
       // Loan record keeps what is still outstanding
@@ -262,14 +260,13 @@ const returnLoan = async (loan) => {
       return
     }
 
-    // One request updates all returned products
-    await api.put('/products/quantities', { updates: stockUpdates })
+    // Request increases amount in stock
+    await api.put('/products/increaseqty', { loanId: loan.loanId, updates: stockUpdates })
 
     await api.put('/loanproduct/return', {
       loanId: loan.loanId,
       updates: loanUpdates,
     })
-
     console.log('Products returned successfully.')
   } catch (error) {
     console.error('Error returning loan:', error)
