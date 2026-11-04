@@ -87,84 +87,91 @@ exports.searchByProductName = async (req, res) => {
 };
 
 exports.createProduct = async (req, res) => {
+    const { name, part_number, hyperlink, manufacturer, category_id, shelf_id, quantity } = req.body;
+
+    // Validate BEFORE opening a transaction
+    if (!name || !part_number) {
+        return res.status(400).json({ message: "Missing required fields: name, part_number" });
+    }
+
+    const t = await sequelize.transaction();
     try {
-        // Ensure that all required fields are present in the request body
-        const { name, part_number, hyperlink, manufacturer, category_id, shelf_id, quantity } = req.body;
-        if (!name) {
-            return res.status(400).send({ message: "Missing required fields: name" });
-        }
+        const product = await Product.create(
+            { name, part_number, hyperlink, manufacturer, category_id, quantity },
+            { transaction: t }
+        );
 
-        // Create a new product entry
-        const product = await Product.create({
-            name,
-            part_number,
-            hyperlink,
-            manufacturer,
-            category_id,
-            quantity,
-        });
-
-        // Link the product to a shelf if one was given
         if (shelf_id) {
-            await ShelfProduct.create({
-                product_id: product.id,
-                shelf_id,
-            });
+            await ShelfProduct.create(
+                { product_id: product.id, shelf_id },
+                { transaction: t }
+            );
         }
 
-        // Respond with the created product, including its shelf information
-        const createdProduct = await Product.findByPk(product.id, { include: includeShelfId });
+        await t.commit();
 
-        res.status(201).json({ message: "New product created successfully", product: createdProduct });
+        const createdProduct = await Product.findByPk(product.id, { include: includeShelfId });
+        return res.status(201).json({ message: "New product created successfully", product: createdProduct });
     } catch (error) {
-        res.status(500).json({ message: "ERROR CREATING PRODUCT: " + error.message });
+        // Only roll back if the transaction hasn't already finished
+        if (!t.finished) {
+            await t.rollback();
+        }
+
+        if (error.name === "SequelizeUniqueConstraintError") {
+            return res.status(409).json({ message: "Product name or part number already exists." });
+        }
+        return res.status(500).json({ message: "ERROR CREATING PRODUCT: " + error.message });
     }
 };
 
 exports.updateProduct = async (req, res) => {
+    const { id } = req.params;
+    const { name, part_number, hyperlink, manufacturer, category_id, shelf_id, quantity } = req.body;
+
+    // Validate and check existence BEFORE opening a transaction
+    if (!id) {
+        return res.status(400).json({ message: "Missing required fields: id" });
+    }
+
+    const existingProduct = await Product.findByPk(id);
+    if (!existingProduct) {
+        return res.status(404).json({ message: "Product not found" });
+    }
+
+    const t = await sequelize.transaction();
     try {
-        const { id } = req.params;
-        const { name, part_number, hyperlink, manufacturer, category_id, shelf_id, quantity } = req.body;
-        if (!id) {
-            return res.status(400).send({ message: "Missing required fields: id" });
-        }
-
-        const existingProduct = await Product.findByPk(id);
-        if (!existingProduct) {
-            return res.status(404).json({ message: "Product not found UPDATEPRODUCT-Route" });
-        }
-
         await Product.update(
-            {
-                name,
-                part_number,
-                hyperlink,
-                manufacturer,
-                category_id,
-                quantity,
-            },
-            {
-                where: { id },
-            }
+            { name, part_number, hyperlink, manufacturer, category_id, quantity },
+            { where: { id }, transaction: t }
         );
 
         // Move the product to the new shelf (remove old shelf row first, if any)
         if (shelf_id) {
             await ShelfProduct.destroy({
                 where: { product_id: id },
+                transaction: t,
             });
 
-            await ShelfProduct.create({
-                product_id: id,
-                shelf_id,
-            });
+            await ShelfProduct.create(
+                { product_id: id, shelf_id },
+                { transaction: t }
+            );
         }
 
-        const updatedProduct = await Product.findByPk(id, { include: includeShelfId });
+        await t.commit();
 
-        res.status(200).json({ message: "Product updated successfully", product: updatedProduct });
+        const updatedProduct = await Product.findByPk(id, { include: includeShelfId });
+        return res.status(200).json({ message: "Product updated successfully", product: updatedProduct });
     } catch (error) {
-        res.status(500).json({ message: "ERROR UPDATING PRODUCT: " + error.message });
+        if (!t.finished) {
+            await t.rollback();
+        }
+
+        if (error.name === "SequelizeUniqueConstraintError") {
+            return res.status(409).json({ message: "Product name or part number already exists." });
+        }
+        return res.status(500).json({ message: "ERROR UPDATING PRODUCT: " + error.message });
     }
 };
 
