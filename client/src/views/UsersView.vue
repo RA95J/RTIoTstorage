@@ -125,7 +125,7 @@ onMounted(async () => {
     <header class="page-header">
       <div>
         <h1>Users</h1>
-        <p class="page-intro">Manage users and their permissions.</p>
+        <p class="p">Manage users and their permissions.</p>
       </div>
       <span class="count-badge">{{ users.length }} accounts</span>
     </header>
@@ -216,186 +216,75 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.user-view {
-  color: #24364a;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-
-.eyebrow {
-  color: #187f8c;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-h1 {
-  margin-top: 4px;
-  font-size: 2.1rem;
-  font-weight: 700;
-}
-
-.page-intro {
-  color: #687789;
-}
-
-.count-badge {
-  border-radius: 999px;
-  padding: 7px 12px;
-  background: #e6f5f4;
-  color: #146c76;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
+/* Käyttäjälomakkeen uniikki asettelu (Valkoinen taustalaatikko grid-sarakkeilla) */
 .form-box {
+  background-color: var(--bg-card, #fff);
+  padding: var(--spacing-lg, 1.5rem);
+  border-radius: var(--radius, 8px);
+  border: 1px solid var(--border-color, #cbd5e1);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  margin-bottom: var(--spacing-lg, 1.5rem);
   max-width: 620px;
-  margin-bottom: 28px;
-  padding: 22px;
-  border: 1px solid #e0e7ed;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.05);
 }
 
 .form-box h2 {
-  margin-bottom: 18px;
-  color: #24364a;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  margin-bottom: var(--spacing-md, 1rem);
 }
 
 .form-box form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 16px;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-md, 1rem);
 }
 
-.form-box .button-row {
-  grid-column: 1 / -1;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 12px;
-}
-
-.form-group label {
-  margin-bottom: 4px;
-  font-weight: 600;
-}
-
-.form-group input,
-.form-group select {
-  padding: 10px 12px;
-  border: 1px solid #cfd8dc;
-  border-radius: 7px;
-  font: inherit;
+@media (min-width: 550px) {
+  .form-box form {
+    grid-template-columns: repeat(2, 1fr); /* Kaksi palstaa rinnakkain tabletilla/koneella */
+  }
+  .form-box .button-row {
+    grid-column: span 2; /* Painikerivi ottaa täyden leveyden */
+  }
 }
 
 .button-row {
   display: flex;
-  gap: 10px;
-  margin-top: 4px;
+  gap: var(--spacing-sm, 0.5rem);
+  margin-top: var(--spacing-sm, 0.5rem);
 }
 
-button {
-  padding: 9px 13px;
-  border-radius: 6px;
+/* Linjataan lomakkeen omat painikkeet globaaleiksi tyyleiksi */
+.button-row button {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  border-radius: var(--radius, 8px);
   cursor: pointer;
-  font: inherit;
-  font-weight: 700;
+  transition: background-color 0.2s;
+  border: none;
 }
 
-.button-row button:first-child {
-  border: 0;
-  background: #187f8c;
-  color: #fff;
+.button-row button[type="submit"] {
+  background-color: var(--primary, #42b883);
+  color: white;
+}
+.button-row button[type="submit"]:hover {
+  background-color: var(--primary-hover, #33a06f);
 }
 
-.secondary-button {
-  border: 1px solid #cbd7df;
-  background: #fff;
-  color: #3d5368;
+.button-row button[type="button"] {
+  border: 1px solid var(--border-color, #cbd5e1);
+  background-color: transparent;
+  color: var(--text-main, #1e293b);
 }
-
-.danger-button {
-  border: 1px solid #edc3be;
-  background: #fff6f4;
-  color: #a33a30;
-}
-
-.table-wrapper {
-  overflow-x: auto;
-  border: 1px solid #e0e7ed;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.05);
-}
-
-.user-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.user-table th,
-.user-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #edf1f5;
-  text-align: left;
-}
-
-.user-table th {
-  background-color: #f7fafb;
-  color: #526477;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.user-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.user-table tbody tr:hover {
-  background: #fbfdfd;
+.button-row button[type="button"]:hover {
+  background-color: #f8fafc;
 }
 
 .actions {
   display: flex;
-  gap: 8px;
-}
-
-.error {
-  margin: 10px 0 18px;
-  padding: 12px 14px;
-  border: 1px solid #f1c1bb;
-  border-radius: 8px;
-  background: #fff5f3;
-  color: #a33a30;
-}
-
-@media (max-width: 640px) {
-  .page-header {
-    flex-direction: column;
-  }
-
-  .form-box form {
-    grid-template-columns: 1fr;
-  }
-
-  .form-box .button-row {
-    grid-column: auto;
-  }
+  gap: var(--spacing-sm, 0.5rem);
 }
 </style>

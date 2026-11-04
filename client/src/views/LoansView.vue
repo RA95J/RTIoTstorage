@@ -1,28 +1,27 @@
 <template>
-  <div class="loans-view">
+  <div class="container">
     <header class="page-header">
       <div>
         <h1>Loans</h1>
-        <p class="page-intro">View active and inactive loans, and return products.</p>
+        <p class="p">View active and inactive loans, and return products.</p>
       </div>
       <span class="count-badge">
-        {{ loans.filter(loan => loan.active).length }}
-        active loans
+        {{ loans.filter(loan => loan.active).length }} active loans
       </span>
     </header>
 
     <div class="filters">
-    <div class="filter-group">
-      <label for="status">Loan status</label>
-      <select id="status" v-model="statusFilter">
-        <option v-if="isAdmin" value="all">All loans</option>
-        <option value="mine">My loans</option>
-        <option value="active">Active</option>
-        <option value="inactive">Inactive</option>
-      </select>
-    </div>
+      <div class="filter-group">
+        <label for="status">Loan status</label>
+        <select id="status" v-model="statusFilter">
+          <option v-if="isAdmin" value="all">All loans</option>
+          <option value="mine">My loans</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
 
-    <div class="filter-group search-group">
+      <div class="filter-group search-group">
         <label for="search">Search</label>
         <input
           id="search"
@@ -33,10 +32,7 @@
       </div>
     </div>
 
-
-    <div v-if="!loading && !error" class="results-info">
-      Found {{ filteredLoans.length }} loan<span v-if="filteredLoans.length !== 1">s</span>
-    </div>
+    
 
     <p v-if="loading">Loading loans...</p>
     <p v-else-if="error" class="error">{{ error }}</p>
@@ -52,15 +48,11 @@
         <span>No loans match your search or status filter.</span>
         <button type="button" class="primary-button" @click="clearFilters">Clear filters</button>
       </div>
-
       <div v-else class="loan-list">
         <div v-for="loan in filteredLoans" :key="loan.loanId" class="loan-card">
-          <!-- Vasen palsta: otsikko, meta, tuotteet, nappi -->
           <div class="loan-content">
             <div class="loan-card-header">
-              <div>
-                <h2>#{{ loan.loanId }}</h2>
-              </div>
+              <h2>#{{ loan.loanId }}</h2>
               <button
                 type="button"
                 class="status-badge"
@@ -68,12 +60,7 @@
                 @click="toggleLoanStatus(loan)"
                 :disabled="loan.statusUpdating"
               >
-                <template v-if="loan.statusUpdating">
-                  Updating...
-                </template>
-                <template v-else>
-                  {{ loan.active ? 'Active' : 'Inactive' }}
-                </template>
+                {{ loan.statusUpdating ? 'Updating...' : (loan.active ? 'Active' : 'Inactive') }}
               </button>
             </div>
 
@@ -90,9 +77,11 @@
                   :key="`${loan.loanId}-${index}`"
                   class="product-row"
                 >
-                  <span class="product-name">{{ name }}</span>
-                  <span class="shelf-info">Location: {{ loan.shelfLocation[index] || '-' }}, Shelf: {{ loan.shelfSpace[index] || '-' }}</span>
-                  <span class="quantity-label">{{ loan.totalQuantity[index] - loan.amount[index] }} / {{ loan.totalQuantity[index] }} returned</span>
+                  <div class="product-info-block">
+                    <span class="product-name">{{ name }}</span>
+                    <span class="shelf-info">Location: {{ loan.shelfLocation[index] || '-' }}, Shelf: {{ loan.shelfSpace[index] || '-' }}</span>
+                    <span class="quantity-label">{{ loan.totalQuantity[index] - loan.amount[index] }} / {{ loan.totalQuantity[index] }} returned</span>
+                  </div>
 
                   <label class="return-input">
                     <span>Return</span>
@@ -112,7 +101,6 @@
             <button class="primary-button" @click="returnLoan(loan)">Return selected products</button>
           </div>
 
-          <!-- Oikea palsta: Note koko kortin korkuisena -->
           <aside class="loan-note-panel">
             <span class="card-label">Note</span>
             <div class="note-content" :class="{ 'note-empty': !loan.note }">
@@ -127,31 +115,41 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-//import axios from 'axios'
 import api from '../api'
-//import {getUserInfo} from '../helpers'
-import {auth} from '../auth'
+import { auth } from '../auth'
+
 const loans = ref([])
-const products = ref([])
 const loading = ref(true)
 const error = ref('')
-//const user = ref(null)
 const searchText = ref('')
 const statusFilter = ref('all')
+const filteredLoans = computed(() => {
+  return loans.value.filter(loan => {
+    const matchesStatus = statusFilter.value === 'all' || 
+      (statusFilter.value === 'active' && loan.active) || 
+      (statusFilter.value === 'inactive' && !loan.active);
+    const matchesSearch = !searchText.value || 
+      loan.userName.toLowerCase().includes(searchText.value.toLowerCase()) ||
+      loan.loanId.toString().includes(searchText.value);
+    return matchesStatus && matchesSearch;
+  })
+})
 
+const clearFilters = () => {
+  searchText.value = ''
+  statusFilter.value = 'all'
+}
 
 const loadAllLoans = async () => {
   try {
     const res = await api.get('/loan')
     loans.value = res.data
-
     loans.value.forEach(loan => {
       loan.returnAmount = new Array(loan.productName.length).fill(0)
     })
     error.value = ''
   } catch (err) {
-    console.error('Virhe kaikkien lainojen haussa:', err)
-    error.value = err.response?.data?.message || 'Lainojen haku epäonnistui.'
+    error.value = err.response?.data?.message || 'Failed to fetch loans.'
   } finally {
     loading.value = false
   }
@@ -161,18 +159,15 @@ const fetchUserLoans = async () => {
   try {
     const res = await api.get('/loan/mine')
     loans.value = res.data
-
     loans.value.forEach(loan => {
       loan.returnAmount = new Array(loan.productName.length).fill(0)
     })
   } catch (err) {
-    console.error('Virhe käyttäjän lainojen haussa:', err)
-    error.value = err.response?.data?.message || 'Lainojen haku epäonnistui.'
+    error.value = err.response?.data?.message || 'Failed to fetch loans.'
   } finally {
     loading.value = false
   }
 }
-
 
 const isAdmin = computed(() => ['admin', 'root'].includes(auth.user?.role))
 
@@ -184,52 +179,34 @@ const loadLoans = async () => {
   }
 }
 
+onMounted(() => {
+  loadLoans()
+})
 
 const formatDate = (dateString) => {
   if (!dateString) return '-'
   return new Date(dateString).toLocaleString('fi-FI')
 }
 
-
 const toggleLoanStatus = async (loan) => {
-const newStatus = !loan.active
-
-loan.statusUpdating = true
-
-try {
-const res = await api.patch(`/loan/${loan.loanId}/status`, {
-active: newStatus
-})
-
-
-loan.active = res.data.loan.active
-
-} catch (err) {
-console.error('Lainan tilan päivitys epäonnistui:', err)
-
-error.value =
-  err.response?.data?.message ||
-  'Lainan tilan päivittäminen epäonnistui.'
-
-} finally {
-loan.statusUpdating = false
+  const newStatus = !loan.active
+  loan.statusUpdating = true
+  try {
+    const res = await api.patch(`/loan/${loan.loanId}/status`, { active: newStatus })
+    loan.active = res.data.loan.active
+  } catch (err) {
+    error.value = err.response?.data?.message || 'Status update failed.'
+  } finally {
+    loan.statusUpdating = false
+  }
 }
-}
-
-
 
 const validateQuantity = (loan, index) => {
-  if (loan.returnAmount[index] < 0) {
-    loan.returnAmount[index] = 0;
-  } else if (loan.returnAmount[index] > loan.amount[index]) {
-    loan.returnAmount[index] = loan.amount[index];
-  }
-};
+  if (loan.returnAmount[index] < 0) loan.returnAmount[index] = 0
+  if (loan.returnAmount[index] > loan.amount[index]) loan.returnAmount[index] = loan.amount[index]
+}
 
 const returnLoan = async (loan) => {
-  // if (isReturning.value) return
-  // isReturning.value = true
-
   try {
     const stockUpdates = []
     const loanUpdates = []
@@ -238,23 +215,10 @@ const returnLoan = async (loan) => {
       const originalAmount = Number(loan.amount[index])
       const returnAmount = Number(loan.returnAmount[index] || 0)
 
-      if (Number.isNaN(originalAmount) || Number.isNaN(returnAmount) || returnAmount < 0) {
-        throw new Error('Invalid amount')
-      }
-      if (returnAmount > originalAmount) {
-        throw new Error('Cannot return more than was loaned')
-      }
-
-      // Stock gets back what was returned (backend adds this)
       if (returnAmount > 0) {
         stockUpdates.push({ id: productId, quantity: returnAmount })
+        loanUpdates.push({ productId, quantity: originalAmount - returnAmount })
       }
-
-      // Loan record keeps what is still outstanding
-      loanUpdates.push({
-        productId,
-        quantity: originalAmount - returnAmount,
-      })
     })
 
     if (stockUpdates.length === 0) {
@@ -262,506 +226,142 @@ const returnLoan = async (loan) => {
       return
     }
 
-    // One request updates all returned products
     await api.put('/products/quantities', { updates: stockUpdates })
-
-    await api.put('/loanproduct/return', {
-      loanId: loan.loanId,
-      updates: loanUpdates,
-    })
-
-    console.log('Products returned successfully.')
-  } catch (error) {
-    console.error('Error returning loan:', error)
-    alert(error.response?.data?.message || error.message)
-  } finally {
-    //isReturning.value = false
-    await loadLoans()
+    await api.put('/loanproduct/return', { loanId: loan.loanId, updates: loanUpdates })
+    await loadLoans() // Päivitetään lista palautuksen jälkeen
+  } catch (err) {
+    console.error(err)
   }
 }
-
-
-const filteredLoans = computed(() => {
-  let result = loans.value
-
-  if (statusFilter.value === 'mine') {
-    result = result.filter((loan) => Number(loan.userId) === Number(auth.user?.id))
-  } else if (statusFilter.value === 'active') {
-    result = result.filter((loan) => loan.active)
-  } else if (statusFilter.value === 'inactive') {
-    result = result.filter((loan) => !loan.active)
-  }
-
-  // if (statusFilter.value === 'active') {
-  //   result = result.filter((loan) => loan.active)
-  // } else if (statusFilter.value === 'inactive') {
-  //   result = result.filter((loan) => !loan.active)
-  // }
-
-  if (searchText.value.trim()) {
-    // "#8" finds loan 8, same as "8"
-    const query = searchText.value.toLowerCase().trim().replace(/^#/, '')
-
-    result = result.filter((loan) => {
-      const valuesToSearch = [
-        loan.loanId,
-        loan.userName,
-        loan.note,
-        formatDate(loan.startDate),
-        ...(loan.productName ?? []),
-        ...(loan.shelfLocation ?? []),
-        ...(loan.shelfSpace ?? [])
-      ]
-
-      return valuesToSearch.some((value) =>
-        String(value ?? '').toLowerCase().includes(query)
-      )
-    })
-  }
-
-  return result
-})
-
-onMounted(async () => {
-  auth.user.value =  auth.fetchMe()
-  if (!auth.user.value) {
-    loading.value = false   
-    return
-  }
-  await loadLoans()
-})
-
 </script>
 
 <style scoped>
-.loans-view {
-  color: #24364a;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-
-.eyebrow,
-.card-label {
-  color: #187f8c;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-h1,
-h2,
-h3 {
-  color: #24364a;
-}
-
-h1 {
-  margin-top: 4px;
-  font-size: 2.1rem;
-  font-weight: 700;
-}
-
-.page-intro {
-  margin-top: 4px;
-  color: #687789;
-}
-
-.count-badge,
-.status-badge {
-  border-radius: 999px;
-  padding: 7px 12px;
-  background: #e6f5f4;
-  color: #146c76;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.error {
-  padding: 12px 14px;
-  border: 1px solid #f1c1bb;
-  border-radius: 8px;
-  background: #fff5f3;
-  color: #a33a30;
-}
 
 .loan-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--spacing-lg);
 }
 
 .loan-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 28%);
-  gap: 24px;
-  padding: 22px;
-  border: 1px solid #e0e7ed;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.06);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+@media (min-width: 900px) {
+  .loan-card {
+    flex-direction: row;
+  }
+}
+
+.loan-content {
+  padding: var(--spacing-lg);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
 }
 
 .loan-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #edf1f5;
 }
-
-.loan-card h2 {
-  margin-top: 2px;
-  font-size: 1.25rem;
-  font-weight: 700;
+.loan-card-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
 }
 
 .loan-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  padding: 18px 0;
-}
-
-.loan-meta p {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  gap: var(--spacing-lg);
+  font-size: 0.9rem;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: var(--spacing-md);
 }
-
-.loan-meta span,
-.quantity-label,
-.return-input span {
-  color: #778596;
-  font-size: 0.8rem;
-}
-
-.loan-meta strong {
-  overflow-wrap: anywhere;
-}
-
-.products {
-  padding: 16px;
-  border-radius: 8px;
-  background: #f7fafb;
+.loan-meta p span {
+  color: var(--text-muted);
+  margin-right: var(--spacing-sm);
 }
 
 .products h3 {
-  margin-bottom: 10px;
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: var(--spacing-sm);
 }
-
-ul {
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0;
-  border-top: 1px solid #e5ecef;
-}
-
-.product-name {
-  font-weight: 600;
-}
-
-.return-input {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-input {
-  width: 72px;
-  padding: 8px;
-  border: 1px solid #cfd8dc;
-  border-radius: 6px;
-  font: inherit;
-}
-
-.primary-button {
-  margin-top: 18px;
-  padding: 10px 15px;
-  border: 0;
-  border-radius: 6px;
-  background: #187f8c;
-  color: #fff;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-
-.primary-button:hover {
-  background: #126a75;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 36px;
-  border: 1px dashed #cbd7df;
-  border-radius: 10px;
-  color: #687789;
-  text-align: center;
-}
-
-.empty-state strong {
-  color: #24364a;
-}
-
-.muted {
-  color: #778596;
-}
-
-/* ---------- Note-paneeli ---------- */
-.loan-content {
-  min-width: 0;
-  /* Tuoterivit reagoivat vasemman palstan todelliseen leveyteen */
-  container-type: inline-size;
-}
-
-.loan-note-panel {
-  position: relative;
-  min-height: 200px;
-  padding: 16px;
-  border: 1px solid #e5ecef;
-  border-radius: 8px;
-  background: #f7fafb;
-}
-
-/* Absoluuttinen sijoittelu: pitkä note vierittyy eikä venytä korttia */
-.note-content {
-  position: absolute;
-  top: 44px;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
-  overflow-y: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.5;
-}
-
-.note-empty {
-  color: #778596;
-  font-style: italic;
-}
-
-/* Kun vasen palsta on kapea, tuoterivi menee kahdelle riville */
-@container (max-width: 560px) {
-  .product-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 4px;
-  }
-
-  .product-name,
-  .shelf-info,
-  .quantity-label {
-    grid-column: 1;
-  }
-
-  .return-input {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-}
-
-@container (max-width: 360px) {
-  .loan-meta {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Kapea näyttö: note siirtyy kortin alaosaan */
-@media (max-width: 900px) {
-  .loan-card {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .loan-note-panel {
-    min-height: 0;
-  }
-
-  .note-content {
-    position: static;
-    max-height: 200px;
-    margin-top: 8px;
-  }
-}
-
-@media (max-width: 640px) {
-  .page-header,
-  .loan-card-header {
-    flex-direction: column;
-  }
-
-  .loan-meta {
-    grid-template-columns: 1fr;
-  }
-
-  li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0;
-  border-top: 1px solid #e5ecef;
-}
-
-  .quantity-label {
-    grid-column: 1;
-  }
-
-  .return-input {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-}
-
 .product-list {
   list-style: none;
-  padding: 0;
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
 }
-
 .product-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) auto auto;
+  background-color: #f8fafc;
+  padding: var(--spacing-md);
+  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
+  gap: var(--spacing-md);
 }
-
+.product-info-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .product-name {
-  text-align: left;
-  overflow-wrap: anywhere;
+  font-weight: 600;
 }
-
-.shelf-info {
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.quantity-label {
-  text-align: right;
-  white-space: nowrap;
+.shelf-info, .quantity-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .return-input {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+display: flex;
+align-items: center;
+gap: var(--spacing-sm);
+font-size: 0.875rem;
 }
-
 .return-input input {
-  width: 70px;
+width: 70px !important;
+padding: 0.4rem;
+}
+.loan-note-panel {
+  word-break: break-word;
+  overflow-wrap: break-word;
+  padding: var(--spacing-md, 16px);
+  background-color: rgba(0, 0, 0, 0.02);
+  border-left: 1px solid var(--border-color);
 }
 
-.status-badge {
-  border: none;
-  border-radius: 20px;
-  padding: 7px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
+@media (min-width: 900px) {
+.loan-note-panel {
+width: 280px;
+border-top: none;
+border-left: 1px solid var(--border-color);
+background-color: #fafafa;
+}
+}
+.card-label {
+font-size: 0.75rem;
+text-transform: uppercase;
+letter-spacing: 0.05em;
+font-weight: 700;
+color: var(--text-muted);
+}
+.note-content {
+font-size: 0.9rem;
+line-height: 1.5;
+white-space: pre-line;
+}
+.note-empty {
+color: var(--text-muted);
+font-style: italic;
 }
 
-.status-active {
-  background-color: #dcfce7;
-  color: #166534;
-}
-
-.status-active:hover {
-  background-color: #bbf7d0;
-}
-
-.status-ended {
-  background-color: #fee2e2;
-  color: #991b1b;
-}
-
-.status-ended:hover {
-  background-color: #fecaca;
-}
-
-.status-badge:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 220px;
-  margin-bottom: 10px;
-}
-
-.search-group {
-  flex: 1;
-  min-width: 280px;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 20px;
-  align-items: end;
-}
-
-.filter-group label {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.filter-group select,
-.filter-group input {
-  width: 100%;
-  padding: 10px 12px;
-  box-sizing: border-box;
-  border: 1px solid #cfd8dc;
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
-}
-
-.filter-group select:focus,
-.filter-group input:focus {
-  outline: 2px solid #90caf9;
-  outline-offset: 1px;
-  border-color: #187f8c;
-}
-
-.results-info {
-  margin-bottom: 12px;
-  font-size: 0.95rem;
-  color: #555;
-}
-
-.empty-state .primary-button {
-  align-self: center;
-}
-
-@media (max-width: 640px) {
-  .filter-group,
-  .search-group {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-}
 </style>
