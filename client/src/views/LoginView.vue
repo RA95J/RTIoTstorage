@@ -79,12 +79,6 @@ const login = async () => {
   padding: 28px;
 }
 
-h1 {
-  margin-top: 0;
-  margin-bottom: 24px;
-  text-align: center;
-}
-
 .form-group {
   display: flex;
   flex-direction: column;

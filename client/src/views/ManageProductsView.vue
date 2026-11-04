@@ -1,11 +1,12 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import api from '../api'
 
 const shelves = ref([])
 const products = ref([])
 const categories = ref([])
 
-const form = ref({
+const emptyForm = () => ({
   id: null,
   name: '',
   part_number: '',
@@ -16,56 +17,75 @@ const form = ref({
   quantity: ''
 })
 
+const form = ref(emptyForm())
 const selectedLocation = ref('')
 const isEditing = ref(false)
-const message = ref('')
+const saving = ref(false)
+
+const toast = ref({ visible: false, text: '', type: 'success' })
+let toastTimer = null
+const showToast = (text, type = 'success') => {
+  toast.value = { visible: true, text, type }
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value.visible = false), 3500)
+}
 
 const loadShelves = async () => {
-  const res = await fetch('/api/shelves')
-  shelves.value = await res.json()
+  const res = await api.get('/shelves')
+  shelves.value = res.data
 }
 
 const loadProducts = async () => {
-  const res = await fetch('/api/products')
-  products.value = await res.json()
+  const res = await api.get('/products')
+  products.value = res.data
 }
 
 const loadCategories = async () => {
-  const res = await fetch('/api/categories')
-  categories.value = await res.json()
+  const res = await api.get('/categories')
+  categories.value = res.data
 }
 
 const uniqueLocations = computed(() => {
-  return [...new Set(shelves.value.map(shelf => shelf.location))]
+  return [...new Set(shelves.value.map((shelf) => shelf.location))]
 })
 
 const filteredShelves = computed(() => {
-  return shelves.value.filter(shelf => shelf.location === selectedLocation.value)
+  return shelves.value.filter((shelf) => shelf.location === selectedLocation.value)
+})
+
+const categoryOptions = computed(() => {
+  const parents = categories.value.filter((category) => category.parent_id === null)
+  const result = []
+
+  parents.forEach((parent) => {
+    result.push({ ...parent, displayName: parent.name })
+
+    categories.value
+      .filter((category) => category.parent_id === parent.id)
+      .forEach((child) => {
+        result.push({ ...child, displayName: `- ${child.name}` })
+      })
+  })
+
+  return result
 })
 
 onMounted(async () => {
-  await loadShelves()
-  await loadProducts()
-  await loadCategories()
+  await Promise.all([loadShelves(), loadProducts(), loadCategories()])
 })
 
+onBeforeUnmount(() => clearTimeout(toastTimer))
+
 const resetForm = () => {
-  form.value = {
-    id: null,
-    name: '',
-    part_number: '',
-    hyperlink: '',
-    manufacturer: '',
-    category_id: '',
-    shelf_id: '',
-    quantity: ''
-  }
+  form.value = emptyForm()
   selectedLocation.value = ''
   isEditing.value = false
 }
 
 const saveProduct = async () => {
-  message.value = ''
+  if (saving.value) return
+  saving.value = true
+
   const wasEditing = isEditing.value
 
   const payload = {
@@ -79,49 +99,27 @@ const saveProduct = async () => {
   }
 
   try {
-    if (isEditing.value) {
-      const res = await fetch(`/api/products/${form.value.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      })
-
-      if (!res.ok) {
-        throw new Error('Product update failed')
-      }
-
-      message.value = 'Product updated'
+    if (wasEditing) {
+      await api.put(`/products/${form.value.id}`, payload)
     } else {
-      const res = await fetch('/api/products', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      })
-
-      if (!res.ok) {
-        throw new Error('Product creation failed')
-      }
-
-      message.value = 'Product added'
+      await api.post('/products', payload)
     }
 
     await loadProducts()
-    if (wasEditing) {
-      window.alert('Product updated successfully')
-    } else {
-      resetForm()
-    }
+    resetForm()
+    showToast(wasEditing ? 'Product updated successfully' : 'Product added')
   } catch (error) {
-    message.value = error.message
+    console.error('Saving product failed', error)
+    showToast(
+      wasEditing ? 'Product update failed' : 'Product creation failed',
+      'error'
+    )
+  } finally {
+    saving.value = false
   }
 }
 
 const editProduct = (product) => {
-  
   const shelfProduct = product.ShelfProducts?.[0]
   const shelfId = shelfProduct?.shelf_id ?? product.shelf_id
 
@@ -136,49 +134,40 @@ const editProduct = (product) => {
     quantity: product.quantity ?? ''
   }
 
-  const shelf = shelves.value.find(
-    s => Number(s.id) === Number(shelfId)
-  )
-
+  const shelf = shelves.value.find((s) => Number(s.id) === Number(shelfId))
   selectedLocation.value = shelf ? shelf.location : ''
 
   isEditing.value = true
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 const deleteProduct = async (id) => {
-  const confirmed = window.confirm('Are you sure you want to delete this product?')
-  if (!confirmed) return
+  if (!window.confirm('Are you sure you want to delete this product?')) return
 
   try {
-    const res = await fetch(`/api/products/${id}`, {
-      method: 'DELETE'
-    })
-
-    if (!res.ok) {
-      throw new Error('Product deletion failed')
-    }
-
-    message.value = 'Product deleted'
+    await api.delete(`/products/${id}`)
     await loadProducts()
 
-    if (form.value.id === id) {
-      resetForm()
-    }
+    if (form.value.id === id) resetForm()
+    showToast('Product deleted')
   } catch (error) {
-    message.value = error.message
+    console.error('Deleting product failed', error)
+    showToast('Product deletion failed', 'error')
   }
 }
 
 const getCategoryName = (categoryId) => {
-  const category = categories.value.find(c => c.id === categoryId)
+  const category = categories.value.find((c) => c.id === categoryId)
   return category ? category.name : '-'
 }
 
 const getShelfLabel = (product) => {
   const shelfProduct = product.ShelfProducts?.[0]
-  const shelf = shelfProduct?.Shelf ?? shelves.value.find(
-    item => Number(item.id) === Number(shelfProduct?.shelf_id ?? product.shelf_id)
-  )
+  const shelf =
+    shelfProduct?.Shelf ??
+    shelves.value.find(
+      (item) => Number(item.id) === Number(shelfProduct?.shelf_id ?? product.shelf_id)
+    )
   return shelf ? `${shelf.location} / ${shelf.shelf_space}` : '-'
 }
 </script>
@@ -188,25 +177,20 @@ const getShelfLabel = (product) => {
     <header class="page-header">
       <div>
         <h1>Manage Products</h1>
-        <p class="page-intro">Add new products, edit existing ones or remove products.</p>
+        <p class="p">Add new products, edit existing ones or remove products.</p>
       </div>
       <span class="count-badge">
         {{ products.length }}
-        products
+        product<span v-if="products.length !== 1">s</span>
       </span>
     </header>
 
-    <p v-if="message" class="message">{{ message }}</p>
-
     <div class="form-card">
       <div class="card-header">
-        <div>
-          <span class="card-label">{{ isEditing ? 'Editing' : 'New' }}</span>
-          <h2>{{ isEditing ? 'Edit product' : 'Add product' }}</h2>
-        </div>
+        <h2>{{ isEditing ? 'Edit product' : 'Add product' }}</h2>
       </div>
 
-      <form @submit.prevent="saveProduct" class="product-form">
+      <form @submit.prevent="saveProduct" class="form-grid">
         <div class="form-group">
           <label for="name">Name</label>
           <input id="name" v-model="form.name" type="text" required />
@@ -232,11 +216,11 @@ const getShelfLabel = (product) => {
           <select id="category_id" v-model="form.category_id" required>
             <option value="" disabled>Select category</option>
             <option
-              v-for="category in categories"
+              v-for="category in categoryOptions"
               :key="category.id"
               :value="category.id"
             >
-              {{ category.name }}
+              {{ category.displayName }}
             </option>
           </select>
         </div>
@@ -280,14 +264,14 @@ const getShelfLabel = (product) => {
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="primary-btn">
+          <button type="submit" class="btn btn-primary" :disabled="saving">
             {{ isEditing ? 'Update product' : 'Add product' }}
           </button>
 
           <button
             v-if="isEditing"
             type="button"
-            class="secondary-btn"
+            class="btn btn-secondary"
             @click="resetForm"
           >
             Clear
@@ -298,11 +282,10 @@ const getShelfLabel = (product) => {
 
     <div class="table-card">
       <div class="card-header">
-        <div>
-          <h2>Product list</h2>
-        </div>
+        <h2>Product list</h2>
       </div>
 
+    <div class="product-table-wrapper">
       <table class="product-table">
         <thead>
           <tr>
@@ -313,429 +296,63 @@ const getShelfLabel = (product) => {
             <th>Hyperlink</th>
             <th>Category</th>
             <th>Shelf</th>
-            <th>Quantity</th>
+            <th>In Stock</th>
             <th>Actions</th>
           </tr>
         </thead>
-
         <tbody>
-          <tr v-for="product in products" :key="product.id" class="product-row">
+          <tr v-for="product in products" :key="product.id">
             <td data-label="ID">{{ product.id }}</td>
-            <td data-label="Name" class="name-cell">{{ product.name }}</td>
+            <td data-label="Name">{{ product.name }}</td>
             <td data-label="Part number">{{ product.part_number }}</td>
             <td data-label="Manufacturer">{{ product.manufacturer }}</td>
-            <td data-label="Hyperlink">{{ product.hyperlink || '-' }}</td>
+            <td data-label="Hyperlink">
+              <a
+                v-if="product.hyperlink"
+                :href="product.hyperlink"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open
+              </a>
+              <span v-else class="muted">-</span>
+            </td>
             <td data-label="Category">{{ getCategoryName(product.category_id) }}</td>
             <td data-label="Shelf">{{ getShelfLabel(product) }}</td>
-            <td data-label="Quantity">{{ product.quantity ?? 0 }}</td>
-            <td class="actions-cell">
-              <div class="actions">
-                <button class="edit-btn" @click="editProduct(product)">
-                  Edit
-                </button>
-                <button class="delete-btn" @click="deleteProduct(product.id)">
-                  Delete
-                </button>
+            <td data-label="In Stock">
+              <span
+                class="stock-value"
+                :class="product.quantity > 0 ? 'stock-green' : 'stock-red'"
+              >
+                {{ product.quantity }}
+              </span>
+            </td>
+            <td data-label="Actions" class="cell-actions">
+              <div class="table-actions">
+                <button type="button" class="btn btn-secondary btn-sm" @click="editProduct(product)">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" @click="deleteProduct(product.id)">Delete</button>
               </div>
             </td>
           </tr>
 
           <tr v-if="products.length === 0">
-            <td colspan="9" class="empty-state">
-              <strong>No products found</strong>
-              <span>There are no products to display right now.</span>
-            </td>
+            <td colspan="9" class="empty-state">No products found.</td>
           </tr>
         </tbody>
       </table>
     </div>
+    </div>
+
+    <transition name="fade">
+      <div
+        v-if="toast.visible"
+        class="toast-notification"
+        :class="`toast-${toast.type}`"
+        role="status"
+        aria-live="polite"
+      >
+        {{ toast.text }}
+      </div>
+    </transition>
   </section>
 </template>
-
-<style scoped>
-.manage-products-page {
-  width: 100%;
-  min-width: 0;
-  color: #24364a;
-}
-
-/* ---------- Header ---------- */
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-
-.eyebrow,
-.card-label {
-  color: #187f8c;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-h1,
-h2 {
-  color: #24364a;
-}
-
-h1 {
-  margin-top: 4px;
-  margin-bottom: 0;
-  font-size: 2.1rem;
-  font-weight: 700;
-}
-
-h2 {
-  margin: 2px 0 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.page-intro {
-  margin-top: 4px;
-  color: #687789;
-}
-
-.count-badge {
-  border-radius: 999px;
-  padding: 7px 12px;
-  background: #e6f5f4;
-  color: #146c76;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-/* ---------- Message ---------- */
-.message {
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border: 1px solid #cdeae8;
-  border-radius: 8px;
-  background: #e6f5f4;
-  color: #146c76;
-  font-weight: 600;
-}
-
-/* ---------- Cards ---------- */
-.form-card,
-.table-card {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  margin-bottom: 24px;
-  padding: 22px;
-  border: 1px solid #e0e7ed;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.06);
-}
-
-.card-header {
-  padding-bottom: 16px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid #edf1f5;
-}
-
-/* ---------- Form ---------- */
-.product-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 16px;
-}
-
-.form-group {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-group label {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.form-group input,
-.form-group select {
-  width: 100%;
-  min-width: 0;
-  padding: 10px 12px;
-  box-sizing: border-box;
-  border: 1px solid #cfd8dc;
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
-}
-
-.form-group input:focus,
-.form-group select:focus {
-  outline: 2px solid #90caf9;
-  outline-offset: 1px;
-  border-color: #187f8c;
-}
-
-.form-group input[type='number'] {
-  appearance: textfield;
-}
-
-.form-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding-top: 6px;
-}
-
-.form-actions button {
-  flex: 0 1 auto;
-  min-width: 160px;
-  min-height: 44px;
-}
-
-/* ---------- Buttons ---------- */
-.primary-btn,
-.secondary-btn,
-.edit-btn,
-.delete-btn {
-  border: none;
-  border-radius: 6px;
-  padding: 10px 15px;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-  white-space: nowrap;
-  transition: background-color 0.2s ease;
-}
-
-.primary-btn,
-.edit-btn {
-  background: #187f8c;
-  color: #fff;
-}
-
-.primary-btn:hover,
-.edit-btn:hover {
-  background: #126a75;
-}
-
-.secondary-btn {
-  background: #eef2f6;
-  color: #37474f;
-}
-
-.secondary-btn:hover {
-  background: #e1e8ee;
-}
-
-.delete-btn {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.delete-btn:hover {
-  background: #fecaca;
-}
-
-.primary-btn:focus-visible,
-.secondary-btn:focus-visible,
-.edit-btn:focus-visible,
-.delete-btn:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
-
-/* ---------- Table ---------- */
-.product-table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-}
-
-.product-table th,
-.product-table td {
-  padding: 12px;
-  border-bottom: 1px solid #e5ecef;
-  text-align: left;
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-
-.product-table th {
-  background: #f7fafb;
-  color: #778596;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.product-table th:first-child {
-  border-top-left-radius: 8px;
-}
-
-.product-table th:last-child {
-  border-top-right-radius: 8px;
-}
-
-.product-table tbody tr:hover {
-  background: #f7fafb;
-}
-
-.name-cell {
-  font-weight: 600;
-}
-
-/* Column widths on desktop: narrow ID, fixed-width actions */
-.product-table th:first-child {
-  width: 56px;
-}
-
-.product-table th:last-child {
-  width: 190px;
-}
-
-.actions-cell {
-  vertical-align: middle;
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-}
-
-.actions button {
-  flex: 1 1 0;
-  padding: 8px 12px;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 36px;
-  border: 1px dashed #cbd7df;
-  border-radius: 10px;
-  color: #687789;
-  text-align: center;
-}
-
-.empty-state strong {
-  color: #24364a;
-}
-
-/* ---------- Responsive ---------- */
-@media (max-width: 1199px) {
-  .table-card {
-    overflow-x: hidden;
-  }
-
-  .product-table,
-  .product-table tbody,
-  .product-table tr,
-  .product-table td {
-    display: block;
-    width: 100%;
-  }
-
-  .product-table thead {
-    display: none;
-  }
-
-  /* Each product becomes a small card, like the loan cards */
-  .product-table tr.product-row {
-    margin-bottom: 14px;
-    padding: 8px 16px;
-    border: 1px solid #e0e7ed;
-    border-radius: 10px;
-    background: #f7fafb;
-  }
-
-  .product-table tbody tr:hover {
-    background: #f7fafb;
-  }
-
-  .product-table td {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 10px 0;
-    border-bottom: 1px solid #e5ecef;
-    text-align: right;
-  }
-
-  .product-table td::before {
-    flex: 0 0 40%;
-    color: #778596;
-    content: attr(data-label);
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-align: left;
-  }
-
-  /* Actions become a full-width button row at the bottom of the product card */
-  .product-table td.actions-cell {
-    display: block;
-    padding-top: 14px;
-    border-bottom: 0;
-  }
-
-  .product-table td.actions-cell::before {
-    display: none;
-  }
-
-  .actions button {
-    min-height: 44px;
-  }
-
-  .product-table td.empty-state {
-    display: flex;
-    text-align: center;
-    border-bottom: 1px dashed #cbd7df;
-  }
-
-  .product-table td.empty-state::before {
-    display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .page-header {
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .form-card,
-  .table-card {
-    padding: 16px;
-  }
-
-  .product-form {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .form-group input,
-  .form-group select {
-    min-height: 44px;
-    font-size: 16px;
-  }
-
-  .form-actions {
-    flex-direction: column;
-  }
-
-  .form-actions button {
-    width: 100%;
-    min-width: 0;
-  }
-
-  h1 {
-    font-size: 1.7rem;
-  }
-}
-</style>

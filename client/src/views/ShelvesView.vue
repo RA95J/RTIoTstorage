@@ -4,7 +4,6 @@ import { ref, onMounted } from 'vue'
 const shelves = ref([])
 const message = ref('')
 const editingId = ref(null)
-
 const location = ref('')
 const shelfSpace = ref('')
 
@@ -93,7 +92,7 @@ const deleteShelf = async (id) => {
     <header class="page-header">
       <div>
         <h1>Manage Locations</h1>
-        <p class="page-intro">Add, edit, or delete shelf locations in the warehouse.</p>
+        <p class="p">Add, edit, or delete shelf locations in the warehouse.</p>
       </div>
       <span class="count-badge">{{ shelves.length }} locations</span>
     </header>
@@ -144,59 +143,12 @@ const deleteShelf = async (id) => {
 </template>
 
 <style scoped>
-.shelves-view {
-  color: #24364a;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-
-.eyebrow {
-  color: #187f8c;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-h1 {
-  margin-top: 4px;
-  font-size: 2.1rem;
-  font-weight: 700;
-}
-
-.page-intro {
-  color: #687789;
-}
-
-.count-badge {
-  border-radius: 999px;
-  padding: 7px 12px;
-  background: #e6f5f4;
-  color: #146c76;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.notice {
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: #fff5df;
-  color: #845d14;
-}
 
 .shelf-form {
   display: flex;
-  align-items: end;
-  gap: 14px;
-  margin-bottom: 24px;
+  align-items: flex-end;
+  gap: var(--spacing-md, 1rem);
+  margin-bottom: var(--spacing-lg, 1.5rem);
   flex-wrap: wrap;
 }
 
@@ -204,94 +156,28 @@ h1 {
   display: flex;
   flex: 1 1 220px;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--spacing-sm, 0.5rem);
 }
 
-label {
-  font-size: 0.85rem;
-  font-weight: 700;
+.shelf-form button {
+  padding: 0.6rem 1.2rem;
+  height: 42px;
 }
 
-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #cfd8dc;
-  border-radius: 7px;
-  font: inherit;
-}
-
-button {
-  padding: 9px 13px;
-  border-radius: 6px;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
-
-.primary-button {
-  border: 0;
-  background: #187f8c;
-  color: #fff;
-}
-
-.secondary-button {
-  border: 1px solid #cbd7df;
-  background: #fff;
-  color: #3d5368;
-}
-
-.danger-button {
-  border: 1px solid #edc3be;
-  background: #fff6f4;
-  color: #a33a30;
-}
-
-.table-wrapper {
-  overflow-x: auto;
-  border: 1px solid #e0e7ed;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 5px 18px rgba(36, 54, 74, 0.05);
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #edf1f5;
-  text-align: left;
-}
-
-th {
-  background: #f7fafb;
-  color: #526477;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-tbody tr:hover {
-  background: #fbfdfd;
+.notice {
+  margin-bottom: var(--spacing-md, 1rem);
+  padding: 0.75rem var(--spacing-md, 1rem);
+  border-radius: var(--radius, 8px);
+  background: #fff5df;
+  color: #845d14;
+  font-weight: 500;
+  font-size: 0.95rem;
 }
 
 .actions {
   display: flex;
-  gap: 8px;
-  white-space: nowrap;
+  gap: var(--spacing-sm, 0.5rem);
+  justify-content: flex-end;
 }
 
-@media (max-width: 640px) {
-  .page-header {
-    flex-direction: column;
-  }
-}
 </style>

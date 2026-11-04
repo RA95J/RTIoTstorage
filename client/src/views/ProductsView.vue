@@ -56,7 +56,6 @@ const loadCategoryTree = async (categoryId) => {
   }
 
   try {
-    // axios palauttaa datan kentässä res.data (ei res.json())
     const res = await api.get(`/categories/${categoryId}/tree`)
     const data = res.data
 
@@ -77,7 +76,6 @@ const loadCategoryTree = async (categoryId) => {
   }
 }
 
-// aina kun valittu kategoria vaihtuu, haetaan sen tree backendistä
 watch(selectedCategory, async (newValue) => {
   await loadCategoryTree(newValue)
 })
@@ -255,10 +253,14 @@ const getShelfLabel = (product) => {
 <template>
   <section class="products-page">
     <header class="page-header">
-    <div>
-      <h1 style="font-weight: bold;">Products</h1>
-      <p class="page-intro">Browse products, check stock, and create loans.</p>
-    </div>
+      <div>
+        <h1>Products</h1>
+        <p class="p">Browse products, check stock, and create loans.</p>
+      </div>
+      <span class="count-badge">
+        {{ filteredProducts.length }}
+        product<span v-if="filteredProducts.length !== 1">s</span>
+      </span>
     </header>
 
     <div class="filters">
@@ -287,10 +289,6 @@ const getShelfLabel = (product) => {
       </div>
     </div>
 
-    <div class="results-info">
-      Found {{ filteredProducts.length }} product<span v-if="filteredProducts.length !== 1">s</span>
-    </div>
-
     <div class="product-table-wrapper">
       <table class="product-table">
         <thead>
@@ -308,11 +306,11 @@ const getShelfLabel = (product) => {
         </thead>
         <tbody>
           <tr v-for="product in filteredProducts" :key="product.id">
-            <td>{{ product.id }}</td>
-            <td>{{ product.name }}</td>
-            <td>{{ product.part_number }}</td>
-            <td>{{ product.manufacturer }}</td>
-            <td>
+            <td data-label="ID">{{ product.id }}</td>
+            <td data-label="Name">{{ product.name }}</td>
+            <td data-label="Part number">{{ product.part_number }}</td>
+            <td data-label="Manufacturer">{{ product.manufacturer }}</td>
+            <td data-label="Hyperlink">
               <a
                 v-if="product.hyperlink"
                 :href="product.hyperlink"
@@ -321,11 +319,11 @@ const getShelfLabel = (product) => {
               >
                 Open
               </a>
-              <span v-else>-</span>
+              <span v-else class="muted">-</span>
             </td>
-            <td>{{ getCategoryName(product.category_id) }}</td>
-            <td>{{ getShelfLabel(product) }}</td>
-            <td>
+            <td data-label="Category">{{ getCategoryName(product.category_id) }}</td>
+            <td data-label="Shelf">{{ getShelfLabel(product) }}</td>
+            <td data-label="In Stock">
               <span
                 class="stock-value"
                 :class="product.quantity > 0 ? 'stock-green' : 'stock-red'"
@@ -336,7 +334,7 @@ const getShelfLabel = (product) => {
                 {{ getCartQty(product.id) }} in cart
               </small>
             </td>
-            <td>
+            <td data-label="Add to Cart" class="cell-actions">
               <div class="add-row">
                 <input
                   type="number"
@@ -344,7 +342,7 @@ const getShelfLabel = (product) => {
                   :max="getAvailable(product)"
                   v-model.number="product.inputQuantity"
                   :disabled="getAvailable(product) === 0"
-                  :placeholder="getAvailable(product) === 0 ? 'Unavailable' : 'Amount'"
+                  :placeholder="getAvailable(product) === 0 ? 'N/A' : 'Pcs'"
                   :aria-label="`Quantity: ${product.name}`"
                   @keyup.enter="addToCart(product)"
                 />
@@ -366,113 +364,111 @@ const getShelfLabel = (product) => {
       </table>
     </div>
 
-    <!-- Tummennus (näkyy kun kärry on auki) -->
     <transition name="fade">
       <div v-if="showCart" class="cart-backdrop" @click="closeCart"></div>
     </transition>
 
     <aside
-  class="cart-drawer"
-  :class="{ open: showCart }"
-  role="dialog"
-  aria-label="Loan cart"
-  :aria-hidden="!showCart"
->
-  <button
-    class="cart-handle"
-    @click="toggleCart"
-    :aria-expanded="showCart"
-    :aria-label="showCart ? 'Close loan cart' : 'Open loan cart'"
-    :title="showCart ? 'Close loan cart' : 'Open loan cart'"
-  >
-    <span class="arrow" :class="{ flipped: showCart }">‹</span>
-    <span class="handle-label">Loancart</span>
-    <span v-if="cart.length > 0" class="badge">{{ cartCount }}</span>
-  </button>
-
-  <header class="cart-header">
-    <h2>Loancart</h2>
-    <button class="icon-btn" @click="closeCart" aria-label="Close">✕</button>
-  </header>
-
-  <div class="cart-body">
-    <p v-if="cart.length === 0" class="cart-empty">
-      Your cart is empty. Add products from the table.
-    </p>
-
-    <ul v-else class="cart-list">
-      <li v-for="item in cart" :key="item.product_id" class="cart-item">
-        <div class="cart-item-info">
-          <strong>{{ item.name }}</strong>
-          <small>ID: {{ item.product_id }}</small>
-        </div>
-
-        <div class="qty-controls">
-          <button
-            class="qty-btn"
-            @click="changeCartQty(item, -1)"
-            :disabled="item.quantity <= 1"
-            aria-label="Decrease quantity"
-          >−</button>
-          <span class="qty-value">{{ item.quantity }}</span>
-          <button
-            class="qty-btn"
-            @click="changeCartQty(item, 1)"
-            :disabled="item.quantity >= getStock(item.product_id)"
-            aria-label="Increase quantity"
-          >+</button>
-        </div>
-
-        <button
-          class="icon-btn danger"
-          @click="removeFromCart(item.product_id)"
-          :aria-label="`Remove ${item.name}`"
-          title="Remove"
-        >🗑</button>
-      </li>
-    </ul>
-
-    <div class="note-group">
-      <label for="loan-note">Note</label>
-      <textarea
-        id="loan-note"
-        v-model="loanNote"
-        rows="4"
-        maxlength="500"
-        placeholder="Add notes or details about this loan."
-      ></textarea>
-    </div>
-  </div>
-
-  <footer class="cart-footer">
-    <div class="cart-actions">
+      class="cart-drawer"
+      :class="{ open: showCart }"
+      role="dialog"
+      aria-label="Loan cart"
+      :aria-hidden="!showCart"
+    >
       <button
-        class="btn btn-secondary"
-        @click="clearCart"
-        :disabled="submitting || (cart.length === 0 && !loanNote)"
+        class="cart-handle"
+        @click="toggleCart"
+        :aria-expanded="showCart"
+        :aria-label="showCart ? 'Close loan cart' : 'Open loan cart'"
+        :title="showCart ? 'Close loan cart' : 'Open loan cart'"
       >
-        Clear
+        <span class="arrow" :class="{ flipped: showCart }">‹</span>
+        <span class="handle-label">Loancart</span>
+        <span v-if="cart.length > 0" class="badge">{{ cartCount }}</span>
       </button>
-      <button class="btn btn-secondary" @click="closeCart" :disabled="submitting">
-        Cancel
-      </button>
-      <button
-        class="btn btn-primary"
-        @click="makeLoan"
-        :disabled="cart.length === 0 || submitting"
-      >
-        {{ submitting ? 'Creating…' : 'Start Loaning' }}
-      </button>
-    </div>
-  </footer>
-</aside>
 
-    <!-- Ilmoitus -->
+      <header class="cart-header">
+        <h2>Loancart</h2>
+        <button class="icon-btn" @click="closeCart" aria-label="Close">✕</button>
+      </header>
+
+      <div class="cart-body">
+        <p v-if="cart.length === 0" class="cart-empty">
+          Your cart is empty. Add products from the table.
+        </p>
+
+        <ul v-else class="cart-list">
+          <li v-for="item in cart" :key="item.product_id" class="cart-item">
+            <div class="cart-item-info">
+              <strong>{{ item.name }}</strong>
+              <small>ID: {{ item.product_id }}</small>
+            </div>
+
+            <div class="qty-controls">
+              <button
+                class="qty-btn"
+                @click="changeCartQty(item, -1)"
+                :disabled="item.quantity <= 1"
+                aria-label="Decrease quantity"
+              >−</button>
+              <span class="qty-value">{{ item.quantity }}</span>
+              <button
+                class="qty-btn"
+                @click="changeCartQty(item, 1)"
+                :disabled="item.quantity >= getStock(item.product_id)"
+                aria-label="Increase quantity"
+              >+</button>
+            </div>
+
+            <button
+              class="icon-btn danger"
+              @click="removeFromCart(item.product_id)"
+              :aria-label="`Remove ${item.name}`"
+              title="Remove"
+            >🗑</button>
+          </li>
+        </ul>
+
+        <div class="note-group">
+          <label for="loan-note">Note</label>
+          <textarea
+            id="loan-note"
+            v-model="loanNote"
+            rows="4"
+            maxlength="500"
+            placeholder="Add notes or details about this loan."
+          ></textarea>
+        </div>
+      </div>
+
+      <footer class="cart-footer">
+        <div class="cart-actions">
+          <button
+            class="btn btn-secondary"
+            @click="clearCart"
+            :disabled="submitting || (cart.length === 0 && !loanNote)"
+          >
+            Clear
+          </button>
+          <button class="btn btn-secondary" @click="closeCart" :disabled="submitting">
+            Cancel
+          </button>
+          <button
+            class="btn btn-primary"
+            @click="makeLoan"
+            :disabled="cart.length === 0 || submitting"
+          >
+            {{ submitting ? 'Creating…' : 'Start Loaning' }}
+          </button>
+        </div>
+      </footer>
+    </aside>
+
     <transition name="fade">
       <div
         v-if="toast.visible"
-        class="toast"
-        :class="toast.type"
+        class="toast-notification"
+        :class="`toast-${toast.type}`"
         role="status"
         aria-live="polite"
       >
@@ -483,220 +479,6 @@ const getShelfLabel = (product) => {
 </template>
 
 <style scoped>
-.products-page {
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  color: #2c3e50;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-
-h1 {
-  margin: 0;
-  font-size: 2rem;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 20px;
-  align-items: end;
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 220px;
-}
-
-.search-group {
-  flex: 1;
-  min-width: 280px;
-}
-
-label {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-select,
-input,
-textarea {
-  padding: 10px 12px;
-  font-size: 1rem;
-  border: 1px solid #cfd8dc;
-  border-radius: 8px;
-  background: #fff;
-  width: 100%;
-  box-sizing: border-box;
-  font-family: inherit;
-}
-
-select:focus,
-input:focus,
-textarea:focus {
-  outline: 2px solid #90caf9;
-  outline-offset: 1px;
-  border-color: #1976d2;
-}
-
-input:disabled {
-  background: #f1f3f5;
-  cursor: not-allowed;
-}
-
-.results-info {
-  margin-bottom: 12px;
-  font-size: 0.95rem;
-  color: #555;
-}
-
-.product-table-wrapper {
-  overflow-x: auto;
-  background: #fff;
-  border: 1px solid #e3e8ee;
-  border-radius: 12px;
-}
-
-.product-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 1000px;
-}
-
-.product-table th,
-.product-table td {
-  padding: 12px 14px;
-  text-align: left;
-  border-bottom: 1px solid #edf1f5;
-  vertical-align: middle;
-}
-
-.product-table th {
-  background: #f8fafc;
-  font-weight: 700;
-}
-
-.product-table tbody tr:hover {
-  background: #f9fbfd;
-}
-
-.product-table a {
-  color: #1976d2;
-  text-decoration: none;
-}
-
-.product-table a:hover {
-  text-decoration: underline;
-}
-
-.stock-value {
-  display: inline-block;
-  min-width: 36px;
-  text-align: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-weight: 700;
-}
-
-.stock-green {
-  background: #e8f7ec;
-  color: #1f7a35;
-}
-
-.stock-red {
-  background: #fdeceb;
-  color: #b42318;
-}
-
-.in-cart-hint {
-  display: block;
-  margin-top: 4px;
-  color: #1976d2;
-  font-size: 0.78rem;
-}
-
-.empty-state {
-  text-align: center;
-  color: #777;
-  padding: 24px;
-}
-
-.add-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.add-row input {
-  min-width: 90px;
-}
-
-/* ---------- Napit ---------- */
-.btn {
-  padding: 10px 16px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: background 0.15s, opacity 0.15s;
-  white-space: nowrap;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: #1976d2;
-  color: #fff;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: #145ca8;
-}
-
-.btn-secondary {
-  background: #fff;
-  color: #2c3e50;
-  border-color: #cfd8dc;
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: #f1f5f9;
-}
-
-.icon-btn {
-  background: transparent;
-  border: none;
-  font-size: 1.1rem;
-  cursor: pointer;
-  padding: 8px;
-  border-radius: 8px;
-  line-height: 1;
-}
-
-.icon-btn:hover {
-  background: #eef2f6;
-}
-
-.icon-btn.danger:hover {
-  background: #fdeceb;
-}
-
-/* ---------- Lainakärry (sivupaneeli) ---------- */
 .cart-backdrop {
   position: fixed;
   inset: 0;
@@ -723,7 +505,6 @@ input:disabled {
   transform: translateX(0);
 }
 
-/* Nuolikahva paneelin vasemmassa reunassa */
 .cart-handle {
   position: absolute;
   left: -46px;
@@ -734,7 +515,7 @@ input:disabled {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  background: #1976d2;
+  background: var(--primary);
   color: #fff;
   border: none;
   border-radius: 10px 0 0 10px;
@@ -742,12 +523,10 @@ input:disabled {
   cursor: pointer;
 }
 
-.cart-handle:hover {
-  background: #145ca8;
-}
+.cart-handle:hover { background: var(--primary-hover); }
 
 .cart-handle:focus-visible {
-  outline: 3px solid #90caf9;
+  outline: 3px solid var(--primary-focus);
   outline-offset: 2px;
 }
 
@@ -757,9 +536,7 @@ input:disabled {
   transition: transform 0.3s ease;
 }
 
-.arrow.flipped {
-  transform: rotate(180deg);
-}
+.arrow.flipped { transform: rotate(180deg); }
 
 .handle-label {
   writing-mode: vertical-rl;
@@ -838,9 +615,7 @@ input:disabled {
   overflow-wrap: anywhere;
 }
 
-.cart-item-info small {
-  color: #667085;
-}
+.cart-item-info small { color: #667085; }
 
 .qty-controls {
   display: flex;
@@ -859,9 +634,7 @@ input:disabled {
   line-height: 1;
 }
 
-.qty-btn:hover:not(:disabled) {
-  background: #eef2f6;
-}
+.qty-btn:hover:not(:disabled) { background: #eef2f6; }
 
 .qty-btn:disabled {
   opacity: 0.4;
@@ -891,167 +664,16 @@ input:disabled {
   background: #f8fafc;
 }
 
-.cart-summary {
-  font-size: 0.9rem;
-  color: #555;
-  margin-bottom: 10px;
-}
-
 .cart-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.cart-actions .btn-primary {
-  flex: 1;
-}
-
-/* ---------- Ilmoitus ---------- */
-.toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100vw - 32px);
-  padding: 12px 20px;
-  border-radius: 10px;
-  color: #fff;
-  font-weight: 600;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  z-index: 200;
-}
-
-.toast.success {
-  background: #1f7a35;
-}
-
-.toast.error {
-  background: #b42318;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.25s;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* ---------- Responsiivisuus ---------- */
-@media (max-width: 1200px) {
-  .filters {
-    align-items: stretch;
-  }
-
-  .filter-group,
-  .search-group {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
-  .product-table-wrapper {
-    overflow: visible;
-    border: 0;
-    background: transparent;
-  }
-
-  .product-table,
-  .product-table tbody {
-    display: block;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .product-table thead {
-    display: none;
-  }
-
-  .product-table tbody tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 16px;
-    margin-bottom: 14px;
-    padding: 8px 14px;
-    border: 1px solid #e3e8ee;
-    border-radius: 8px;
-    background: #fff;
-  }
-
-  .product-table tbody td {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    padding: 10px 0;
-    overflow-wrap: anywhere;
-  }
-
-  .product-table tbody td::before {
-    color: #667085;
-    font-size: 0.78rem;
-    font-weight: 700;
-  }
-
-  .product-table tbody td:nth-child(1)::before { content: 'ID'; }
-  .product-table tbody td:nth-child(2)::before { content: 'Name'; }
-  .product-table tbody td:nth-child(3)::before { content: 'Part number'; }
-  .product-table tbody td:nth-child(4)::before { content: 'Manufacturer'; }
-  .product-table tbody td:nth-child(5)::before { content: 'Hyperlink'; }
-  .product-table tbody td:nth-child(6)::before { content: 'Category'; }
-  .product-table tbody td:nth-child(7)::before { content: 'Shelf'; }
-  .product-table tbody td:nth-child(8)::before { content: 'In Stock'; }
-
-  .product-table tbody td:nth-child(9) {
-    grid-column: 1 / -1;
-    align-items: stretch;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid #edf1f5;
-  }
-
-  .product-table tbody td:nth-child(9)::before {
-    content: 'Add to Cart';
-  }
-
-  .product-table tbody td:nth-child(9) input,
-  .product-table tbody td:nth-child(9) button {
-    min-height: 44px;
-  }
-
-  .product-table tbody td:nth-child(9) .add-row input {
-    flex: 1;
-  }
-
-  .product-table tbody tr:has(.empty-state) {
-    display: block;
-  }
-
-  .product-table .empty-state::before {
-    content: none;
-  }
-}
+.cart-actions .btn-primary { flex: 1; }
 
 @media (max-width: 480px) {
-  h1 {
-    font-size: 1.6rem;
-  }
-
-  .product-table tbody tr {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .product-table tbody td:nth-child(9) {
-    grid-column: auto;
-  }
-
-  /* Kärry täyttää koko ruudun, napit isommiksi sormelle */
-  .cart-drawer {
-    width: 100vw;
-  }
+  .cart-drawer { width: 100vw; }
 
   .cart-actions .btn {
     flex: 1 1 calc(50% - 8px);
@@ -1071,16 +693,8 @@ input:disabled {
 
 @media (prefers-reduced-motion: reduce) {
   .cart-drawer,
-  .arrow,
-  .fade-enter-active,
-  .fade-leave-active {
+  .arrow {
     transition: none;
   }
 }
-
-.page-intro {
-  margin-top: 4px;
-  color: #687789;
-}
-
 </style>
