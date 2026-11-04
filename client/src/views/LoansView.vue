@@ -123,17 +123,6 @@ const loading = ref(true)
 const error = ref('')
 const searchText = ref('')
 const statusFilter = ref('all')
-const filteredLoans = computed(() => {
-  return loans.value.filter(loan => {
-    const matchesStatus = statusFilter.value === 'all' || 
-      (statusFilter.value === 'active' && loan.active) || 
-      (statusFilter.value === 'inactive' && !loan.active);
-    const matchesSearch = !searchText.value || 
-      loan.userName.toLowerCase().includes(searchText.value.toLowerCase()) ||
-      loan.loanId.toString().includes(searchText.value);
-    return matchesStatus && matchesSearch;
-  })
-})
 
 const clearFilters = () => {
   searchText.value = ''
@@ -207,6 +196,7 @@ const validateQuantity = (loan, index) => {
 }
 
 const returnLoan = async (loan) => {
+
   try {
     const stockUpdates = []
     const loanUpdates = []
@@ -216,9 +206,14 @@ const returnLoan = async (loan) => {
       const returnAmount = Number(loan.returnAmount[index] || 0)
 
       if (returnAmount > 0) {
-        stockUpdates.push({ id: productId, quantity: returnAmount })
-        loanUpdates.push({ productId, quantity: originalAmount - returnAmount })
+        stockUpdates.push({ productId: productId, quantity: returnAmount })
       }
+
+      // Loan record keeps what is still outstanding
+      loanUpdates.push({
+        productId,
+        quantity: originalAmount - returnAmount,
+      })
     })
 
     if (stockUpdates.length === 0) {
@@ -226,13 +221,74 @@ const returnLoan = async (loan) => {
       return
     }
 
-    await api.put('/products/quantities', { updates: stockUpdates })
-    await api.put('/loanproduct/return', { loanId: loan.loanId, updates: loanUpdates })
-    await loadLoans() // Päivitetään lista palautuksen jälkeen
-  } catch (err) {
-    console.error(err)
+    // Request increases amount in stock
+    await api.put('/products/increaseqty', { loanId: loan.loanId, updates: stockUpdates })
+
+    await api.put('/loanproduct/return', {
+      loanId: loan.loanId,
+      updates: loanUpdates,
+    })
+    console.log('Products returned successfully.')
+  } catch (error) {
+    console.error('Error returning loan:', error)
+    alert(error.response?.data?.message || error.message)
+  } finally {
+    //isReturning.value = false
+    await loadLoans()
   }
 }
+
+
+const filteredLoans = computed(() => {
+  let result = loans.value
+
+  if (statusFilter.value === 'mine') {
+    result = result.filter((loan) => Number(loan.userId) === Number(auth.user?.id))
+  } else if (statusFilter.value === 'active') {
+    result = result.filter((loan) => loan.active)
+  } else if (statusFilter.value === 'inactive') {
+    result = result.filter((loan) => !loan.active)
+  }
+
+  // if (statusFilter.value === 'active') {
+  //   result = result.filter((loan) => loan.active)
+  // } else if (statusFilter.value === 'inactive') {
+  //   result = result.filter((loan) => !loan.active)
+  // }
+
+  if (searchText.value.trim()) {
+    // "#8" finds loan 8, same as "8"
+    const query = searchText.value.toLowerCase().trim().replace(/^#/, '')
+
+    result = result.filter((loan) => {
+      const valuesToSearch = [
+        loan.loanId,
+        loan.userName,
+        loan.note,
+        formatDate(loan.startDate),
+        ...(loan.productName ?? []),
+        ...(loan.shelfLocation ?? []),
+        ...(loan.shelfSpace ?? [])
+      ]
+
+      return valuesToSearch.some((value) =>
+        String(value ?? '').toLowerCase().includes(query)
+      )
+    })
+  }
+
+  return result
+})
+
+onMounted(async () => {
+  auth.user.value =  auth.fetchMe()
+  if (!auth.user.value) {
+    loading.value = false   
+    return
+  }
+  await loadLoans()
+})
+
 </script>
 
 <style scoped>

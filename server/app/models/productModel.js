@@ -36,10 +36,12 @@ Product.init({
     name: {
         type: DataTypes.STRING(255),
         allowNull: false,
+        unique: true,
     },
     part_number: {
         type: DataTypes.STRING(255),
         allowNull: false,
+        unique: true,
     },
     hyperlink: {
         type: DataTypes.STRING(255),
