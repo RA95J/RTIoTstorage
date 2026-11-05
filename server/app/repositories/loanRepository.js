@@ -330,3 +330,60 @@ const { active } = req.body;
 }
 
 };
+
+exports.updateLoanNote = async (req, res) => {
+    try {
+        const isAdmin = ['admin', 'root'].includes(req.session.role);
+        const userId = req.session.userId;
+        const { id } = req.params;
+        const { note } = req.body;
+
+        if (!userId) {
+            return res.status(401).json({
+                message: 'Login required.'
+            });
+        }
+
+        if (typeof note !== 'string') {
+            return res.status(400).json({
+                message: 'Invalid note.'
+            });
+        }
+
+        const trimmedNote = note.trim();
+
+        if (trimmedNote.length > 500) {
+            return res.status(400).json({
+                message: 'The note is too long (maximum 500 characters).'
+            });
+        }
+
+        const loan = await Loan.findOne({
+            where: isAdmin ? { id: id } : { id: id, user_id: userId }
+        });
+
+        if (!loan) {
+            return res.status(404).json({
+                message: 'Loan not found, or you do not have permission to modify it.'
+            });
+        }
+
+        // An empty note is stored as null
+        await loan.update({ note: trimmedNote || null });
+
+        return res.status(200).json({
+            message: 'Loan note updated successfully.',
+            loan: {
+                id: loan.id,
+                note: loan.note
+            }
+        });
+
+    } catch (error) {
+        console.error('ERROR UPDATING LOAN NOTE:', error);
+
+        return res.status(500).json({
+            message: 'Failed to update the loan note.'
+        });
+    }
+};

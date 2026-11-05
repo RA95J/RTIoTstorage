@@ -168,8 +168,8 @@
   border: none;
   cursor: pointer;
 }
-.status-active { background-color: #dcfce7; color: #166534; }
-.status-ended { background-color: #f1f5f9; color: #475569; }
+.status-active { background-color: #a6ffc5; color: #000000; }
+.status-ended { background-color: #ff8282; color: #070000  ; }
 
 .page-header {
   display: flex;

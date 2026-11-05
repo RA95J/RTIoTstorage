@@ -65,8 +65,8 @@
             </div>
 
             <div class="loan-meta">
-              <p><span>User</span><strong>{{ loan.userName }}</strong></p>
-              <p><span>Started</span><strong>{{ formatDate(loan.startDate) }}</strong></p>
+              <p><span>User:</span><strong>{{ loan.userName }}</strong></p>
+              <p><span>Started:</span><strong>{{ formatDate(loan.startDate) }}</strong></p>
             </div>
 
             <div class="products">
@@ -102,9 +102,53 @@
           </div>
 
           <aside class="loan-note-panel">
-            <span class="card-label">Note</span>
-            <div class="note-content" :class="{ 'note-empty': !loan.note }">
+            <div class="note-header">
+              <span class="card-label">Note</span>
+              <button
+                v-if="!loan.editingNote"
+                type="button"
+                class="note-edit-button"
+                @click="startEditNote(loan)"
+              >
+                Edit
+              </button>
+            </div>
+
+            <div
+              v-if="!loan.editingNote"
+              class="note-content"
+              :class="{ 'note-empty': !loan.note }"
+            >
               {{ loan.note || 'No note for this loan.' }}
+            </div>
+
+            <div v-else class="note-editor">
+              <textarea
+                v-model="loan.noteDraft"
+                rows="5"
+                maxlength="500"
+                :disabled="loan.noteSaving"
+                placeholder="Write a note..."
+              ></textarea>
+              <div class="note-actions">
+                <button
+                  type="button"
+                  class="primary-button"
+                  :disabled="loan.noteSaving"
+                  @click="saveNote(loan)"
+                >
+                  {{ loan.noteSaving ? 'Saving...' : 'Save' }}
+                </button>
+                <button
+                  type="button"
+                  class="note-cancel-button"
+                  :disabled="loan.noteSaving"
+                  @click="cancelEditNote(loan)"
+                >
+                  Cancel
+                </button>
+              </div>
+              <p v-if="loan.noteError" class="error">{{ loan.noteError }}</p>
             </div>
           </aside>
         </div>
@@ -174,7 +218,11 @@ onMounted(() => {
 
 const formatDate = (dateString) => {
   if (!dateString) return '-'
-  return new Date(dateString).toLocaleString('fi-FI')
+  
+  // Format the date using Finnish locale, then replace 'klo' with 'at'
+  return new Date(dateString)
+    .toLocaleString('fi-FI')
+    .replace('klo', 'at')
 }
 
 const toggleLoanStatus = async (loan) => {
@@ -187,6 +235,34 @@ const toggleLoanStatus = async (loan) => {
     error.value = err.response?.data?.message || 'Status update failed.'
   } finally {
     loan.statusUpdating = false
+  }
+}
+
+const startEditNote = (loan) => {
+  loan.noteDraft = loan.note || ''
+  loan.noteError = ''
+  loan.editingNote = true
+}
+
+const cancelEditNote = (loan) => {
+  loan.editingNote = false
+  loan.noteDraft = ''
+  loan.noteError = ''
+}
+
+const saveNote = async (loan) => {
+  loan.noteSaving = true
+  loan.noteError = ''
+  try {
+    const res = await api.patch(`/loan/${loan.loanId}/note`, {
+      note: loan.noteDraft.trim(),
+    })
+    loan.note = res.data.loan.note
+    loan.editingNote = false
+  } catch (err) {
+    loan.noteError = err.response?.data?.message || 'Failed to save note.'
+  } finally {
+    loan.noteSaving = false
   }
 }
 
@@ -250,11 +326,6 @@ const filteredLoans = computed(() => {
     result = result.filter((loan) => !loan.active)
   }
 
-  // if (statusFilter.value === 'active') {
-  //   result = result.filter((loan) => loan.active)
-  // } else if (statusFilter.value === 'inactive') {
-  //   result = result.filter((loan) => !loan.active)
-  // }
 
   if (searchText.value.trim()) {
     // "#8" finds loan 8, same as "8"
@@ -418,6 +489,38 @@ white-space: pre-line;
 .note-empty {
 color: var(--text-muted);
 font-style: italic;
+}
+
+.note-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+}
+.note-edit-button,
+.note-cancel-button {
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.note-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+.note-editor textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+.note-actions {
+  display: flex;
+  gap: var(--spacing-sm);
 }
 
 </style>
