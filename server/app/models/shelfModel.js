@@ -17,12 +17,18 @@ Shelf.init({
         type: DataTypes.STRING(64),
         allowNull: false,
     },
-
-}, {
+},
+{
     sequelize, // your Sequelize instance
     modelName: 'Shelf', 
     tableName: 'shelf',
     timestamps: false,
+    indexes: [
+    {
+    unique: true,
+    fields: ['location', 'shelf_space'],
+    },
+],
 });
 
 
