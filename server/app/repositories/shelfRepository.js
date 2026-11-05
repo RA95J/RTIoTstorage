@@ -28,28 +28,39 @@ exports.createShelf = async (req, res) => {
     });
         res.status(201).json({message: 'Shelf created', shelf});
     } catch (error) {
+
+        if (error.name === 'SequelizeUniqueConstraintError') {
+            return res.status(409).json({ message: 'A shelf with this location and shelf space already exists',});
+        }
         res.status(500).json({message : "ERROR CREATING SHELF: " + error.message});
     }
 }
 
 exports.updateShelf = async (req, res) => {
-    try {
-        const id = req.params.id;
-        const {location, shelf_space} = req.body;
-        const shelf = await Shelf.findByPk(id);
-        if (!shelf) {
-            return res.status(404).json({ message: 'Shelf not found' });
-        }
-        shelf.location = location ?? shelf.location;
-        shelf.shelf_space = shelf_space ?? shelf.shelf_space;
+  try {
+    const { id } = req.params;
+    const { location, shelf_space } = req.body;
 
-        await shelf.save();
-
-        res.status(200).json({message: 'Shelf updated', shelf});
-    } catch (error) {
-        res.status(500).json({message : "ERROR UPDATING SHELF: " + error.message});
+    const shelf = await Shelf.findByPk(id);
+    if (!shelf) {
+      return res.status(404).json({ message: 'Shelf not found' });
     }
-}
+
+    await shelf.update({
+      location: location ?? shelf.location,
+      shelf_space: shelf_space ?? shelf.shelf_space,
+    });
+
+    res.status(200).json({ message: 'Shelf updated', shelf });
+  } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({
+        message: 'A shelf with this location and shelf space already exists',
+      });
+    }
+    res.status(500).json({ message: 'ERROR UPDATING SHELF: ' + error.message });
+  }
+};
 
 exports.deleteShelf = async (req, res) => {
     try {
