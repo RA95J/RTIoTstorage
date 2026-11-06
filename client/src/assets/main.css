@@ -1,5 +1,12 @@
 @import './base.css';
 
+:root {
+  /* Sivun reunan väli. Säädä tästä: pienempi = lähempänä reunaa */
+  --page-gutter: clamp(40px, 5vw, 20px);
+  /* Sisällön maksimileveys. "none" = aina koko näytön leveys */
+  --page-max-width: none;
+}
+
 .container,
 .products-page,
 .loans-view,
@@ -7,9 +14,9 @@
 .manage-products-page,
 .user-view {
   width: 100%;
-  max-width: 1200px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
-  padding: var(--spacing-lg);
+  padding: var(--page-gutter);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
@@ -499,7 +506,7 @@ td.empty-state {
 
   .products-page,
   .manage-products-page {
-    padding: var(--spacing-md);
+    padding: var(--page-gutter);   
   }
 
   .product-table tbody tr {

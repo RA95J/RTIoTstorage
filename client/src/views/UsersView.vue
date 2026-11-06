@@ -2,14 +2,29 @@
 import { ref, onMounted } from 'vue'
 import api from '../api'
 import {auth} from '../auth'
-//import {getUserInfo} from '../helpers'
+import { buildUserSchema } from '../validators/userSchema'
 
 const users = ref([])
 const loading = ref(false)
 const error = ref('')
 const isEditing = ref(false)
 const editingUserId = ref(null)
-//const currentUser = ref(null)
+const fieldErrors = ref({})
+
+// Palauttaa siistityn datan tai null, jos jokin kenttä on virheellinen
+const validateForm = () => {
+  const result = buildUserSchema(isEditing.value).safeParse(form.value)
+  fieldErrors.value = {}
+
+  if (result.success) return result.data
+
+  for (const issue of result.error.issues) {
+    const field = issue.path[0]
+    if (!fieldErrors.value[field]) fieldErrors.value[field] = issue.message
+  }
+  return null
+}
+
 
 const form = ref({
   username: '',
@@ -36,15 +51,11 @@ const fetchUsers = async () => {
 const createUser = async () => {
   error.value = ''
 
-  try {
-    const payload = {
-      username: form.value.username,
-      email: form.value.email,
-      password: form.value.password,
-      role: form.value.role
-    }
+  const data = validateForm()
+  if (!data) return
 
-    await api.post('/users', payload)
+  try {
+    await api.post('/users', data)
     resetForm()
     fetchUsers()
   } catch (err) {
@@ -54,6 +65,7 @@ const createUser = async () => {
 }
 
 const editUser = (user) => {
+  fieldErrors.value = {}
   isEditing.value = true
   editingUserId.value = user.id
 
@@ -66,16 +78,17 @@ const editUser = (user) => {
 const updateUser = async () => {
   error.value = ''
 
+  const data = validateForm()
+  if (!data) return
+
   try {
     const payload = {
-      username: form.value.username,
-      email: form.value.email,
-      role: form.value.role
+      username: data.username,
+      email: data.email,
+      role: data.role
     }
 
-    if (form.value.password) {
-      payload.password = form.value.password
-    }
+    if (data.password) payload.password = data.password
 
     await api.put(`/users/${editingUserId.value}`, payload)
     resetForm()
@@ -104,6 +117,7 @@ const deleteUser = async (id) => {
 const resetForm = () => {
   isEditing.value = false
   editingUserId.value = null
+  fieldErrors.value = {}
 
   form.value = {
     username: '',
@@ -136,30 +150,32 @@ onMounted(async () => {
       <form @submit.prevent="isEditing ? updateUser() : createUser()">
         <div class="form-group">
           <label for="username">Username</label>
-          <input id="username" v-model="form.username" type="text" required />
+          <input id="username" v-model="form.username" type="text"
+                :class="{ invalid: fieldErrors.username }" />
+          <p v-if="fieldErrors.username" class="field-error">{{ fieldErrors.username }}</p>
         </div>
 
         <div class="form-group">
           <label for="email">Email</label>
-          <input id="email" v-model="form.email" type="email" required />
+          <input id="email" v-model="form.email" type="email"
+                :class="{ invalid: fieldErrors.email }" />
+          <p v-if="fieldErrors.email" class="field-error">{{ fieldErrors.email }}</p>
         </div>
 
         <div class="form-group">
           <label for="password">Password</label>
-          <input
-            id="password"
-            v-model="form.password"
-            type="password"
-            :required="!isEditing"
-          />
+          <input id="password" v-model="form.password" type="password"
+                :class="{ invalid: fieldErrors.password }" />
+          <p v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password }}</p>
         </div>
 
         <div class="form-group">
           <label for="role">Role</label>
-          <select id="role" v-model="form.role" required>
+          <select id="role" v-model="form.role" :class="{ invalid: fieldErrors.role }">
             <option value="user">user</option>
             <option value="admin">admin</option>
           </select>
+          <p v-if="fieldErrors.role" class="field-error">{{ fieldErrors.role }}</p>
         </div>
 
         <div class="button-row">
@@ -286,5 +302,16 @@ onMounted(async () => {
 .actions {
   display: flex;
   gap: var(--spacing-sm, 0.5rem);
+}
+
+.field-error {
+  color: #dc2626;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.form-box input.invalid,
+.form-box select.invalid {
+  border-color: #dc2626;
 }
 </style>
