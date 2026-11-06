@@ -1,11 +1,13 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { shelfSchema } from '../validators/shelfSchema'
 
 const shelves = ref([])
 const message = ref('')
 const editingId = ref(null)
 const location = ref('')
 const shelfSpace = ref('')
+const errors = ref({})
 
 const loadShelves = async () => {
   try {
@@ -18,24 +20,40 @@ const loadShelves = async () => {
 
 onMounted(loadShelves)
 
+const validate = () => {
+  const result = shelfSchema.safeParse({
+    location: location.value,
+    shelf_space: shelfSpace.value
+  })
+
+  if (result.success) {
+    errors.value = {}
+    return result.data // trimmattu ja puhdistettu data
+  }
+
+  const fieldErrors = {}
+  for (const issue of result.error.issues) {
+    const key = issue.path[0]
+    if (key && !fieldErrors[key]) fieldErrors[key] = issue.message
+  }
+  errors.value = fieldErrors
+  return null
+}
+
 const resetForm = () => {
   editingId.value = null
   location.value = ''
   shelfSpace.value = ''
+  errors.value = {}
 }
 
 const saveShelf = async () => {
   message.value = ''
 
-  const payload = {
-    location: location.value,
-    shelf_space: shelfSpace.value
-  }
+  const payload = validate()
+  if (!payload) return
 
-  const url = editingId.value
-    ? `/api/shelves/${editingId.value}`
-    : '/api/shelves'
-
+  const url = editingId.value ? `/api/shelves/${editingId.value}` : '/api/shelves'
   const method = editingId.value ? 'PUT' : 'POST'
 
   try {
@@ -48,6 +66,7 @@ const saveShelf = async () => {
     const data = await res.json()
 
     if (!res.ok) {
+      if (data.fields) errors.value = data.fields // palvelimen kenttävirheet
       throw new Error(data.error || 'Save failed')
     }
 
@@ -99,21 +118,29 @@ const deleteShelf = async (id) => {
 
     <p v-if="message" class="notice">{{ message }}</p>
 
-    <form class="shelf-form" @submit.prevent="saveShelf">
+    <form class="shelf-form" novalidate @submit.prevent="saveShelf">
       <div class="field-group">
         <label for="location">Location</label>
-        <input id="location" v-model="location" type="text" placeholder="f1005" required />
+        <input
+          id="location" v-model="location" type="text" placeholder="f1005"
+          maxlength="20" :aria-invalid="!!errors.location"
+          aria-describedby="location-error"
+        />
+        <p v-if="errors.location" id="location-error" class="field-error">{{ errors.location }}</p>
       </div>
+
       <div class="field-group">
         <label for="shelf-space">Shelf space</label>
-        <input id="shelf-space" v-model="shelfSpace" type="text" placeholder="a6" required />
+        <input
+          id="shelf-space" v-model="shelfSpace" type="text" placeholder="a6"
+          maxlength="20" :aria-invalid="!!errors.shelf_space"
+          aria-describedby="shelf-space-error"
+        />
+        <p v-if="errors.shelf_space" id="shelf-space-error" class="field-error">{{ errors.shelf_space }}</p>
       </div>
-      <button class="primary-button" type="submit">
-        {{ editingId ? 'Update' : 'Add' }}
-      </button>
-      <button v-if="editingId" class="secondary-button" type="button" @click="resetForm">
-        Cancel
-      </button>
+
+      <button class="primary-button" type="submit">{{ editingId ? 'Update' : 'Add' }}</button>
+      <button v-if="editingId" class="secondary-button" type="button" @click="resetForm">Cancel</button>
     </form>
 
     <div class="table-wrapper">
@@ -178,6 +205,16 @@ const deleteShelf = async (id) => {
   display: flex;
   gap: var(--spacing-sm, 0.5rem);
   justify-content: flex-end;
+}
+
+.field-error {
+  font-size: 0.8rem;
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 
 </style>

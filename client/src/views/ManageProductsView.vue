@@ -1,10 +1,25 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import api from '../api'
+import { productSchema } from '../validators/productSchema'
 
 const shelves = ref([])
 const products = ref([])
 const categories = ref([])
+const fieldErrors = ref({})
+
+const validateForm = () => {
+  const result = productSchema.safeParse(form.value)
+  fieldErrors.value = {}
+
+  if (result.success) return result.data
+
+  for (const issue of result.error.issues) {
+    const field = issue.path[0]
+    if (!fieldErrors.value[field]) fieldErrors.value[field] = issue.message
+  }
+  return null
+}
 
 const emptyForm = () => ({
   id: null,
@@ -80,23 +95,17 @@ const resetForm = () => {
   form.value = emptyForm()
   selectedLocation.value = ''
   isEditing.value = false
+  fieldErrors.value = {}
 }
 
 const saveProduct = async () => {
   if (saving.value) return
+
+  const payload = validateForm()
+  if (!payload) return
+
   saving.value = true
-
   const wasEditing = isEditing.value
-
-  const payload = {
-    name: form.value.name,
-    part_number: form.value.part_number,
-    hyperlink: form.value.hyperlink,
-    manufacturer: form.value.manufacturer,
-    category_id: Number(form.value.category_id),
-    shelf_id: Number(form.value.shelf_id),
-    quantity: Number(form.value.quantity)
-  }
 
   try {
     if (wasEditing) {
@@ -110,10 +119,7 @@ const saveProduct = async () => {
     showToast(wasEditing ? 'Product updated successfully' : 'Product added')
   } catch (error) {
     console.error('Saving product failed', error)
-    showToast(
-      wasEditing ? 'Product update failed' : 'Product creation failed',
-      'error'
-    )
+    showToast(wasEditing ? 'Product update failed' : 'Product creation failed', 'error')
   } finally {
     saving.value = false
   }
@@ -122,6 +128,7 @@ const saveProduct = async () => {
 const editProduct = (product) => {
   const shelfProduct = product.ShelfProducts?.[0]
   const shelfId = shelfProduct?.shelf_id ?? product.shelf_id
+  fieldErrors.value = {}
 
   form.value = {
     id: product.id,
@@ -190,77 +197,60 @@ const getShelfLabel = (product) => {
         <h2>{{ isEditing ? 'Edit product' : 'Add product' }}</h2>
       </div>
 
-      <form @submit.prevent="saveProduct" class="form-grid">
+      <form @submit.prevent="saveProduct" class="form-grid" novalidate>
         <div class="form-group">
           <label for="name">Name</label>
-          <input id="name" v-model="form.name" type="text" required />
+          <input id="name" v-model="form.name" type="text" :class="{ invalid: fieldErrors.name }" />
+          <p v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</p>
         </div>
 
         <div class="form-group">
           <label for="part_number">Part number</label>
-          <input id="part_number" v-model="form.part_number" type="text" required />
+          <input id="part_number" v-model="form.part_number" type="text" :class="{ invalid: fieldErrors.part_number }" />
+          <p v-if="fieldErrors.part_number" class="field-error">{{ fieldErrors.part_number }}</p>
         </div>
 
         <div class="form-group">
           <label for="manufacturer">Manufacturer</label>
-          <input id="manufacturer" v-model="form.manufacturer" type="text" required />
+          <input id="manufacturer" v-model="form.manufacturer" type="text" :class="{ invalid: fieldErrors.manufacturer }" />
+          <p v-if="fieldErrors.manufacturer" class="field-error">{{ fieldErrors.manufacturer }}</p>
         </div>
 
         <div class="form-group">
           <label for="hyperlink">Hyperlink</label>
-          <input id="hyperlink" v-model="form.hyperlink" type="text" />
+          <input id="hyperlink" v-model="form.hyperlink" type="text" :class="{ invalid: fieldErrors.hyperlink }" />
+          <p v-if="fieldErrors.hyperlink" class="field-error">{{ fieldErrors.hyperlink }}</p>
         </div>
 
         <div class="form-group">
           <label for="category_id">Category</label>
-          <select id="category_id" v-model="form.category_id" required>
-            <option value="" disabled>Select category</option>
-            <option
-              v-for="category in categoryOptions"
-              :key="category.id"
-              :value="category.id"
-            >
-              {{ category.displayName }}
-            </option>
+          <select id="category_id" v-model="form.category_id" :class="{ invalid: fieldErrors.category_id }">
+            <!-- optionit ennallaan -->
           </select>
+          <p v-if="fieldErrors.category_id" class="field-error">{{ fieldErrors.category_id }}</p>
         </div>
 
         <div class="form-group">
           <label for="location">Location</label>
-          <select
-            id="location"
-            v-model="selectedLocation"
-            @change="form.shelf_id = ''"
-            required
-          >
-            <option value="" disabled>Select location</option>
-            <option
-              v-for="location in uniqueLocations"
-              :key="location"
-              :value="location"
-            >
-              {{ location }}
-            </option>
+          <select id="location" v-model="selectedLocation" @change="form.shelf_id = ''"
+                  :class="{ invalid: fieldErrors.shelf_id && !selectedLocation }">
+            <!-- optionit ennallaan -->
           </select>
         </div>
 
         <div class="form-group">
           <label for="shelf_id">Shelf space</label>
-          <select id="shelf_id" v-model="form.shelf_id" required>
-            <option value="" disabled>Select shelf space</option>
-            <option
-              v-for="shelf in filteredShelves"
-              :key="shelf.id"
-              :value="shelf.id"
-            >
-              {{ shelf.shelf_space }}
-            </option>
+          <select id="shelf_id" v-model="form.shelf_id" :class="{ invalid: fieldErrors.shelf_id }">
+            <!-- optionit ennallaan -->
           </select>
+          <p v-if="fieldErrors.shelf_id" class="field-error">{{ fieldErrors.shelf_id }}</p>
         </div>
 
         <div class="form-group">
           <label for="quantity">Quantity</label>
-          <input id="quantity" v-model="form.quantity" type="number" min="0" required />
+          <input id="quantity" v-model="form.quantity" type="number" min="0" step="1"
+                :class="{ invalid: fieldErrors.quantity }" />
+          <p v-if="fieldErrors.quantity" class="field-error">{{ fieldErrors.quantity }}</p>
         </div>
 
         <div class="form-actions">

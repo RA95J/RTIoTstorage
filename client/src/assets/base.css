@@ -1,21 +1,38 @@
 :root {
-  --bg-main: #f8fafc; 
+  /* Taustat */
+  --bg-main: #f4f7fb;            /* sivun tausta */
   --bg-card: #ffffff;
-  --text-main: #1e293b;
-  --text-muted: #64748b;      
+
+  /* Teksti */
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+
+  /* Pääväri (sininen) */
   --primary: #42b883;
   --primary-hover: #33a06f;
   --primary-focus: rgba(66, 184, 131, 0.15);
+
+  
+  --success: #28e26c;
+
+  /* Virhe / vaara */
   --danger: #ef4444;
   --danger-text: #b91c1c;
   --danger-bg: #fef2f2;
+
+  /* Reunat */
   --border-color: #cbd5e1;
   --border-soft: #e2e8f0;
+
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --radius: 8px;
   --spacing-sm: 0.5rem;
   --spacing-md: 1rem;
   --spacing-lg: 1.5rem;
+
+  /* Sivun reunaväli ja leveys (aiemmista muutoksista) */
+  --page-gutter: clamp(8px, 1.5vw, 20px);
+  --page-max-width: none;
 }
 
 * {
