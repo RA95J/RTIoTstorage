@@ -176,10 +176,10 @@ const logout = async () => {
   align-items: center;
   gap: var(--spacing-lg);
   width: 100%;
-  max-width: 1200px;
+  max-width: var(--page-max-width);   /* oli 1200px */
   min-height: 64px;
   margin: 0 auto;
-  padding: 0 var(--spacing-lg);
+  padding: 0 var(--page-gutter);      /* oli 0 var(--spacing-lg) */
 }
 
 /* ---------- Brändi ---------- */
@@ -415,7 +415,7 @@ dd {
   .navbar-inner {
     flex-wrap: wrap;
     gap: var(--spacing-sm) var(--spacing-md);
-    padding: var(--spacing-sm) var(--spacing-md);
+    padding: var(--spacing-sm) var(--page-gutter);   /* oli var(--spacing-sm) var(--spacing-md) */
   }
 
   .menu-toggle {
