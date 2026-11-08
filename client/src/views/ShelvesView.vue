@@ -207,12 +207,6 @@ const deleteShelf = async (id) => {
   justify-content: flex-end;
 }
 
-.field-error {
-  font-size: 0.8rem;
-  color: var(--danger-text);
-  font-weight: 600;
-}
-
 input[aria-invalid='true'] {
   border-color: var(--danger);
 }
