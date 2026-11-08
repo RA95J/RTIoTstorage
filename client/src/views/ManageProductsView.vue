@@ -225,7 +225,10 @@ const getShelfLabel = (product) => {
         <div class="form-group">
           <label for="category_id">Category</label>
           <select id="category_id" v-model="form.category_id" :class="{ invalid: fieldErrors.category_id }">
-            <!-- optionit ennallaan -->
+            <option value="" disabled>Select category</option>
+            <option v-for="category in categoryOptions" :key="category.id" :value="category.id">
+              {{ category.displayName }}
+            </option>
           </select>
           <p v-if="fieldErrors.category_id" class="field-error">{{ fieldErrors.category_id }}</p>
         </div>
@@ -234,14 +237,20 @@ const getShelfLabel = (product) => {
           <label for="location">Location</label>
           <select id="location" v-model="selectedLocation" @change="form.shelf_id = ''"
                   :class="{ invalid: fieldErrors.shelf_id && !selectedLocation }">
-            <!-- optionit ennallaan -->
+            <option value="" disabled>Select location</option>
+            <option v-for="location in uniqueLocations" :key="location" :value="location">
+              {{ location }}
+            </option>
           </select>
         </div>
 
         <div class="form-group">
           <label for="shelf_id">Shelf space</label>
           <select id="shelf_id" v-model="form.shelf_id" :class="{ invalid: fieldErrors.shelf_id }">
-            <!-- optionit ennallaan -->
+            <option value="" disabled>Select shelf space</option>
+            <option v-for="shelf in filteredShelves" :key="shelf.id" :value="shelf.id">
+              {{ shelf.shelf_space }}
+            </option>
           </select>
           <p v-if="fieldErrors.shelf_id" class="field-error">{{ fieldErrors.shelf_id }}</p>
         </div>
