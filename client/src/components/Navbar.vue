@@ -6,7 +6,6 @@ import { auth } from '../auth'
 const router = useRouter()
 const route = useRoute()
 
-// --- role helpers (auth.user is filled by the router guard) ---
 const isRoot = computed(() => auth.user?.role === 'root')
 const isAdmin = computed(() => auth.user?.role === 'admin')
 const isUser = computed(() => auth.user?.role === 'user')
@@ -16,7 +15,6 @@ const isLoggedIn = computed(() => isUser.value || isStaff.value)
 const initial = computed(() => auth.user?.username?.charAt(0).toUpperCase() ?? '')
 const roleClass = computed(() => `role-${auth.user?.role ?? 'user'}`)
 
-// --- dropdown + mobile menu state ---
 const accountOpen = ref(false)
 const menuOpen = ref(false)
 const root = ref(null)
@@ -54,7 +52,6 @@ function onKeydown(event) {
   }
 }
 
-// Sulje valikot aina kun sivu vaihtuu
 watch(() => route.fullPath, () => closeAll())
 
 onMounted(() => {
@@ -91,6 +88,7 @@ const logout = async () => {
           <router-link to="/shelves">Shelves</router-link>
           <router-link to="/manage-products">Manage Products</router-link>
           <router-link to="/users">Users</router-link>
+          <router-link to="/categories">Categories</router-link>
         </template>
       </div>
 
@@ -163,26 +161,24 @@ const logout = async () => {
 .navbar {
   position: sticky;
   top: 0;
-  z-index: 80; /* lainakärryn taustan (90) ja laatikon (100) alla */
+  z-index: 80;
   width: 100%;
   background-color: var(--bg-card);
   border-bottom: 1px solid var(--border-soft);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
-/* Sama leveys ja sivutäyte kuin sivujen sisällöllä (main.css) */
 .navbar-inner {
   display: flex;
   align-items: center;
   gap: var(--spacing-lg);
   width: 100%;
-  max-width: var(--page-max-width);   /* oli 1200px */
+  max-width: var(--page-max-width);
   min-height: 64px;
   margin: 0 auto;
-  padding: 0 var(--page-gutter);      /* oli 0 var(--spacing-lg) */
+  padding: 0 var(--page-gutter);
 }
 
-/* ---------- Brändi ---------- */
 .brand {
   display: flex;
   align-items: center;
@@ -203,7 +199,6 @@ const logout = async () => {
   object-fit: contain;
 }
 
-/* ---------- Linkit ---------- */
 .nav-links {
   display: flex;
   align-items: center;
@@ -231,7 +226,6 @@ const logout = async () => {
   color: var(--primary-hover);
 }
 
-/* ---------- Näppäimistöfokus ---------- */
 .brand:focus-visible,
 .nav-links a:focus-visible,
 .account-trigger:focus-visible,
@@ -241,7 +235,6 @@ const logout = async () => {
   border-color: var(--primary);
 }
 
-/* ---------- Tili ---------- */
 .account {
   position: relative;
   margin-left: auto;
@@ -297,7 +290,6 @@ const logout = async () => {
   transform: rotate(180deg);
 }
 
-/* ---------- Tilin tietolaatikko ---------- */
 .infobox {
   position: absolute;
   top: calc(100% + 10px);
@@ -369,7 +361,6 @@ dd {
   width: 100%;
 }
 
-/* ---------- Hampurilaisnappi (vain mobiili) ---------- */
 .menu-toggle {
   display: none;
   place-items: center;
@@ -387,7 +378,6 @@ dd {
   background: var(--bg-main);
 }
 
-/* ---------- Animaatio ---------- */
 .pop-enter-active,
 .pop-leave-active {
   transition: opacity 0.12s ease, transform 0.12s ease;
@@ -410,19 +400,17 @@ dd {
   }
 }
 
-/* ---------- Mobiili ---------- */
 @media (max-width: 900px) {
   .navbar-inner {
     flex-wrap: wrap;
     gap: var(--spacing-sm) var(--spacing-md);
-    padding: var(--spacing-sm) var(--page-gutter);   /* oli var(--spacing-sm) var(--spacing-md) */
+    padding: var(--spacing-sm) var(--page-gutter);
   }
 
   .menu-toggle {
     display: grid;
   }
 
-  /* Linkit avautuvat omalle rivilleen otsikkorivin alle */
   .nav-links {
     display: none;
     order: 10;
@@ -437,7 +425,6 @@ dd {
     display: flex;
   }
 
-  /* Isompi kosketusalue */
   .nav-links a {
     padding: 0.8rem var(--spacing-md);
   }

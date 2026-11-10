@@ -6,6 +6,7 @@ import Products from '../views/ProductsView.vue'
 import Loans from '../views/LoansView.vue'
 import Shelves from '../views/ShelvesView.vue'
 import ManageProductsView from '../views/ManageProductsView.vue'
+import CategoriesView from '@/views/CategoriesView.vue'
 
 const routes = [
   {
@@ -47,7 +48,14 @@ const routes = [
       roles: ['admin', 'root']
      }
   },
-  { path: '/:pathMatch(.*)*', redirect: '/login' }
+  { path: '/:pathMatch(.*)*', redirect: '/login' },
+  {
+    path: '/categories',
+    component: CategoriesView,
+    meta: { requiresAuth: true,
+      roles: ['admin', 'root']
+     }
+  }
 ]
 
 const router = createRouter({

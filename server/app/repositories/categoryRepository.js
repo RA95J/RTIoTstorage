@@ -25,25 +25,42 @@ exports.getCategoryById = async (req, res) => {
     }
 };
 
+const duplicateError = {
+  error: "Category already exists",
+  fields: { name: "This category already exists here" },
+};
+
 exports.createCategory = async (req, res) => {
-    try {
-        // Ensure that all required fields are present in the request body
-        const { name, parent_id } = req.body;
-        if (!name) {
-            return res.status(400).json({ message: "Missing required fields: name" });
-        }
+  try {
+    const name = req.body.name?.trim();
+    const parent_id = req.body.parent_id || null;
 
-        // Create a new category entry
-        const category = await Category.create({
-            name,
-            parent_id: parent_id || null, // Default to null for top-level categories
-        });
-
-        // Respond with the created category information
-        res.status(201).json({ message: "New category created successfully", category });
-    } catch (error) {
-        res.status(500).json({ message: "ERROR CREATING CATEGORY: " + error.message });
+    if (!name) {
+      return res.status(400).json({
+        error: "Missing required fields: name",
+        fields: { name: "Name is required" },
+      });
     }
+
+    // Same name under the same parent (or both top-level)
+    const exists = await Category.findOne({ where: { name, parent_id } });
+    if (exists) return res.status(409).json(duplicateError);
+
+    const category = await Category.create({ name, parent_id });
+
+    res.status(201).json({
+      message: "New category created successfully",
+      category,
+    });
+  } catch (error) {
+    // Safety net if two requests arrive at the same time
+    if (error.name === "SequelizeUniqueConstraintError") {
+      return res.status(409).json(duplicateError);
+    }
+    res.status(500).json({
+      error: "ERROR CREATING CATEGORY: " + error.message,
+    });
+  }
 };
 
 exports.updateCategory = async (req, res) => {
@@ -136,53 +153,3 @@ exports.getCategoryHierarchy = async (req, res) => {
         res.status(500).json({ message: "ERROR FETCHING CATEGORY HIERARCHY: " + error.message });
     }
 };
-
-
-/*
-const { Category, Product } = require('../models/associations');
-
-const CategoryRepository = {
-    async getAll() {
-        return await Category.findAll();
-    },
-
-    async getById(id) {
-        return await Category.findByPk(id);
-    },
-
-    async create(data) {
-        return await Category.create(data);
-    },
-
-    async update(id, data) {
-        await Category.update(data, {
-            where: { id }
-        });
-
-        return await Category.findByPk(id);
-    },
-
-    async delete(id) {
-        return await Category.destroy({
-            where: { id }
-        });
-    },
-
-    async getWithProducts(id) {
-        return await Category.findByPk(id, {
-            include: Product
-        });
-    },
-
-    async getWithParentAndChildren(id) {
-        return await Category.findByPk(id, {
-            include: [
-                { model: Category, as: 'Parent' },
-                { model: Category, as: 'Children' }
-            ]
-        });
-    }
-};
-
-module.exports = CategoryRepository;
-*/

@@ -6,7 +6,6 @@ const User = require('./userModel');
 const Loan = require('./loanModel');
 const LoanProduct = require('./loanProductModel');
 
-
 //yksi liitostaulun rivi kuuluu yhdelle tuotteelle
 ShelfProduct.belongsTo(Product, {
     foreignKey: 'product_id'
@@ -88,6 +87,8 @@ Category.hasMany(Category, {
     foreignKey: 'parent_id'
 });
 
+
+
 // 1. Liitostaulun rivi kuuluu yhdelle lainalle
 LoanProduct.belongsTo(Loan, {
     foreignKey: 'loan_id'
@@ -107,10 +108,6 @@ Loan.hasMany(LoanProduct, {
 Product.hasMany(LoanProduct, {
     foreignKey: 'product_id'
 });
-
-
-
-
 
 module.exports = {
     Product,
