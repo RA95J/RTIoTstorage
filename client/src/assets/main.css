@@ -100,13 +100,32 @@
   background-color: var(--primary-hover);
 }
 
+.btn-sub {
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 400;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-muted);
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.btn-sub:hover:not(:disabled) {
+  background-color: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
 .btn-secondary,
 .secondary-button,
 .secondary-btn {
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 600;
-  padding: 0.6rem 1.2rem;
+  padding: 0.4rem 1.2rem;
   border-radius: var(--radius);
   cursor: pointer;
   border: 1px solid var(--border-color);
