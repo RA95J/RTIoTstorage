@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import api from '../api'
 import { productSchema } from '../validators/productSchema'
 
@@ -36,6 +36,9 @@ const form = ref(emptyForm())
 const selectedLocation = ref('')
 const isEditing = ref(false)
 const saving = ref(false)
+const searchText = ref('')
+const filterCategory = ref('')
+const templateSource = ref('')
 
 const toast = ref({ visible: false, text: '', type: 'success' })
 let toastTimer = null
@@ -85,6 +88,61 @@ const categoryOptions = computed(() => {
   return result
 })
 
+const filterCategoryIds = computed(() => {
+  if (!filterCategory.value) return null
+
+  const ids = new Set([Number(filterCategory.value)])
+  let added = true
+
+  while (added) {
+    added = false
+    for (const c of categories.value) {
+      if (c.parent_id !== null && ids.has(Number(c.parent_id)) && !ids.has(Number(c.id))) {
+        ids.add(Number(c.id))
+        added = true
+      }
+    }
+  }
+
+  return ids
+})
+
+const filteredProducts = computed(() => {
+  let result = products.value
+
+  if (filterCategoryIds.value) {
+    result = result.filter((p) => filterCategoryIds.value.has(Number(p.category_id)))
+  }
+
+  const terms = searchText.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+
+  if (terms.length) {
+    result = result.filter((p) => {
+      const haystack = [
+        p.id,
+        p.name,
+        p.part_number,
+        p.manufacturer,
+        p.hyperlink,
+        getCategoryName(p.category_id),
+        getShelfLabel(p),
+        p.quantity
+      ]
+        .map((v) => String(v ?? '').toLowerCase())
+        .join(' ')
+
+      return terms.every((t) => haystack.includes(t))
+    })
+  }
+
+  return result
+})
+
+const clearFilters = () => {
+  searchText.value = ''
+  filterCategory.value = ''
+}
+
 onMounted(async () => {
   await Promise.all([loadShelves(), loadProducts(), loadCategories()])
 })
@@ -95,6 +153,7 @@ const resetForm = () => {
   form.value = emptyForm()
   selectedLocation.value = ''
   isEditing.value = false
+  templateSource.value = ''
   fieldErrors.value = {}
 }
 
@@ -125,13 +184,14 @@ const saveProduct = async () => {
   }
 }
 
-const editProduct = (product) => {
+// Täyttää lomakkeen tuotteen tiedoilla (yhteinen pohja muokkaukselle ja kopioinnille)
+const fillFormFrom = (product, { keepId }) => {
   const shelfProduct = product.ShelfProducts?.[0]
   const shelfId = shelfProduct?.shelf_id ?? product.shelf_id
   fieldErrors.value = {}
 
   form.value = {
-    id: product.id,
+    id: keepId ? product.id : null,
     name: product.name ?? '',
     part_number: product.part_number ?? '',
     hyperlink: product.hyperlink ?? '',
@@ -143,9 +203,26 @@ const editProduct = (product) => {
 
   const shelf = shelves.value.find((s) => Number(s.id) === Number(shelfId))
   selectedLocation.value = shelf ? shelf.location : ''
+}
 
+const editProduct = (product) => {
+  fillFormFrom(product, { keepId: true })
+  templateSource.value = ''
   isEditing.value = true
   window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// Uusi tuote pohjana olemassa oleva tuote: kaikki kentät valmiiksi, id tyhjä
+const copyProduct = async (product) => {
+  fillFormFrom(product, { keepId: false })
+  isEditing.value = false
+  templateSource.value = product.name
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+
+  await nextTick()
+  const nameInput = document.getElementById('name')
+  nameInput?.focus()
+  nameInput?.select()
 }
 
 const deleteProduct = async (id) => {
@@ -187,7 +264,7 @@ const getShelfLabel = (product) => {
         <p class="p">Add new products, edit existing ones or remove products.</p>
       </div>
       <span class="count-badge">
-        {{ products.length }}
+        {{ filteredProducts.length }}<span v-if="filteredProducts.length !== products.length"> / {{ products.length }}</span>
         product<span v-if="products.length !== 1">s</span>
       </span>
     </header>
@@ -268,7 +345,7 @@ const getShelfLabel = (product) => {
           </button>
 
           <button
-            v-if="isEditing"
+            v-if="isEditing || templateSource"
             type="button"
             class="btn btn-secondary"
             @click="resetForm"
@@ -284,62 +361,104 @@ const getShelfLabel = (product) => {
         <h2>Product list</h2>
       </div>
 
-    <div class="product-table-wrapper">
-      <table class="product-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Part number</th>
-            <th>Manufacturer</th>
-            <th>Hyperlink</th>
-            <th>Category</th>
-            <th>Shelf</th>
-            <th>In Stock</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="product in products" :key="product.id">
-            <td data-label="ID">{{ product.id }}</td>
-            <td data-label="Name">{{ product.name }}</td>
-            <td data-label="Part number">{{ product.part_number }}</td>
-            <td data-label="Manufacturer">{{ product.manufacturer }}</td>
-            <td data-label="Hyperlink">
-              <a
-                v-if="product.hyperlink"
-                :href="product.hyperlink"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open
-              </a>
-              <span v-else class="muted">-</span>
-            </td>
-            <td data-label="Category">{{ getCategoryName(product.category_id) }}</td>
-            <td data-label="Shelf">{{ getShelfLabel(product) }}</td>
-            <td data-label="In Stock">
-              <span
-                class="stock-value"
-                :class="product.quantity > 0 ? 'stock-green' : 'stock-red'"
-              >
-                {{ product.quantity }}
-              </span>
-            </td>
-            <td data-label="Actions" class="cell-actions">
-              <div class="table-actions">
-                <button type="button" class="btn btn-secondary btn-sm" @click="editProduct(product)">Edit</button>
-                <button type="button" class="btn btn-danger btn-sm" @click="deleteProduct(product.id)">Delete</button>
-              </div>
-            </td>
-          </tr>
+      <div class="filters">
+        <div class="filter-group">
+          <label for="filter-category">Category</label>
+          <select id="filter-category" v-model="filterCategory">
+            <option value="">All categories</option>
+            <option v-for="category in categoryOptions" :key="category.id" :value="category.id">
+              {{ category.displayName }}
+            </option>
+          </select>
+        </div>
 
-          <tr v-if="products.length === 0">
-            <td colspan="9" class="empty-state">No products found.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+        <div class="filter-group search-group">
+          <label for="search">Search</label>
+          <input
+            id="search"
+            v-model="searchText"
+            type="text"
+            placeholder="Search by name, part number, manufacturer, shelf..."
+          />
+        </div>
+
+        <div class="filter-group">
+          <label>&nbsp;</label>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            @click="clearFilters"
+            :disabled="!searchText && !filterCategory"
+          >
+            Clear filters
+          </button>
+        </div>
+      </div>
+
+      <div class="product-table-wrapper">
+        <table class="product-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Part number</th>
+              <th>Manufacturer</th>
+              <th>Hyperlink</th>
+              <th>Category</th>
+              <th>Shelf</th>
+              <th>In Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="product in filteredProducts" :key="product.id">
+              <td data-label="ID">{{ product.id }}</td>
+              <td data-label="Name">{{ product.name }}</td>
+              <td data-label="Part number">{{ product.part_number }}</td>
+              <td data-label="Manufacturer">{{ product.manufacturer }}</td>
+              <td data-label="Hyperlink">
+                <a
+                  v-if="product.hyperlink"
+                  :href="product.hyperlink"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open
+                </a>
+                <span v-else class="muted">-</span>
+              </td>
+              <td data-label="Category">{{ getCategoryName(product.category_id) }}</td>
+              <td data-label="Shelf">{{ getShelfLabel(product) }}</td>
+              <td data-label="In Stock">
+                <span
+                  class="stock-value"
+                  :class="product.quantity > 0 ? 'stock-green' : 'stock-red'"
+                >
+                  {{ product.quantity }}
+                </span>
+              </td>
+              <td data-label="Actions" class="cell-actions">
+                <div class="table-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" @click="editProduct(product)">Edit</button>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    title="Create a new product using this one as a template"
+                    @click="copyProduct(product)"
+                  >
+                    Copy
+                  </button>
+                  <button type="button" class="btn btn-danger btn-sm" @click="deleteProduct(product.id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+
+            <tr v-if="filteredProducts.length === 0">
+              <td colspan="9" class="empty-state">No products found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <transition name="fade">
