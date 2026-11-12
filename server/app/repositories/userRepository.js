@@ -1,5 +1,5 @@
 const sequelize = require('../models/index');
-
+const {hashPassword, isValidPassword} = require('../utils/password')
 const User = require('../models/userModel');
 const Loan = require('../models/loanModel');
 
@@ -39,7 +39,7 @@ exports.findUsersLoans = async (req, res) => {
    }catch(error){
       res.status(500).send({message: "ERROR FINDING USERS LOANS: " + error.message});
    }
-}
+};
 
 
 exports.createUser = async (req, res) => {
@@ -49,12 +49,15 @@ exports.createUser = async (req, res) => {
     if (!username || !email || !password) {
       return res.status(400).json({ message: 'Username, email and password are required' });
     }
+    if (!isValidPassword(password)) {
+      return res.status(400).json({ message: 'Password must be 8-72 characters' });
+    }
 
     const user = await User.create({
       username,
-      email,
-      password_hash: password,        // temporary, see below
-      role: role || 'user',           // validated earlier by canCreateUser
+      email: email.trim().toLowerCase(),
+      password_hash: await hashPassword(password),
+      role: role || 'user',
     });
 
     res.status(201).json({
@@ -84,16 +87,19 @@ exports.updateUser = async (req, res) => {
     user.role = role
 
     if (password) {
-      user.password_hash = password
+      user.password_hash = await hashPassword(password)
     }
 
     await user.save()
-
-    res.status(200).json({ message: 'User updated', user })
+    
+    res.status(200).json({
+      message: 'User updated',
+      user: { id: user.id, username: user.username, email: user.email, role: user.role },
+    })
   } catch (error) {
     res.status(500).json({ message: 'ERROR UPDATING USER: ' + error.message })
   }
-}
+};
 
 exports.deleteUser = async (req, res) => {
   try {
@@ -109,7 +115,7 @@ exports.deleteUser = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: 'ERROR DELETING USER: ' + error.message })
   }
-}
+};
 
 
 

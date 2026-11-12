@@ -1,5 +1,5 @@
 const {User} = require('../models/associations');
-
+const { verifyPassword, hashPassword } = require('../utils/password');
 exports.login = async (req, res) => {
   try {
     const { username, password } = req.body
@@ -8,16 +8,23 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: 'Username and password are required' })
     }
 
-    const user = await User.findOne({ where: { username } })
-
+    const user = await User.findOne({where: {username}});
     if (!user) {
-      return res.status(401).json({ message: 'Invalid username or password' })
+      return res.status(401).json({message: 'Invalid username or password'});
     }
 
-    const passwordMatches = password === user.password_hash   // temporary, see note below
+    let ok = false;
+    // Check if pasword is hashed then allow pass, else hash correct password
+    if (user.password_hash.startsWith('$2')){
+      ok = verifyPassword(password, user.password_hash);
+    }else if (user.password_hash === password) {
+      ok = true
+      user.password_hash = await hashPassword(password);
+      await user.save();
+    }
 
-    if (!passwordMatches) {
-      return res.status(401).json({ message: 'Invalid username or password' })
+    if (!ok) {
+      return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     // NEW: create a fresh session and remember who this is

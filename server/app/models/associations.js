@@ -5,6 +5,7 @@ const Category = require('./categoryModel');
 const User = require('./userModel');
 const Loan = require('./loanModel');
 const LoanProduct = require('./loanProductModel');
+const PasswordResetToken = require('./passwordResetToken');
 
 //yksi liitostaulun rivi kuuluu yhdelle tuotteelle
 ShelfProduct.belongsTo(Product, {
@@ -26,6 +27,18 @@ Shelf.hasMany(ShelfProduct, {
 //Yhdellä käyttäjällä on monta lainaa
 
 User.hasMany(Loan, {
+    foreignKey: 'user_id'
+});
+
+//Käyttäjällä on monta salasanan palautus tokenia
+
+User.hasMany(PasswordResetToken, {
+    foreignKey: 'user_id',
+    onDelete: 'CASCADE'
+});
+
+//Reset tokeni kuuluu yhdelle käyttäjälle
+PasswordResetToken.belongsTo(User, {
     foreignKey: 'user_id'
 });
 
@@ -116,5 +129,6 @@ module.exports = {
     Category,
     User,
     Loan,
-    LoanProduct
+    LoanProduct, 
+    PasswordResetToken
 };
