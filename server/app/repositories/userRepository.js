@@ -2,6 +2,7 @@ const sequelize = require('../models/index');
 const {hashPassword, isValidPassword} = require('../utils/password')
 const User = require('../models/userModel');
 const Loan = require('../models/loanModel');
+const ALLOWED_ROLES = ['user', 'admin', 'root'];
 
 exports.findAllUsers = async (req, res) => {
    try{
@@ -79,14 +80,31 @@ exports.updateUser = async (req, res) => {
 
     const user = await User.findByPk(id)
     if (!user) {
-      return res.status(404).json({ message: 'User not found' })
+      return res.status(404).json({ message: 'User not found :D' })
     }
 
-    user.username = username
-    user.email = email
-    user.role = role
+    if (username !== undefined) {
+      const name = String(username).trim()
+      if (!name) return res.status(400).json({ message: 'Username cannot be empty' })
+      user.username = name
+    }
+    if (email !== undefined) {
+      const mail = String(email).trim().toLowerCase()
+      if (!mail) return res.status(400).json({ message: 'Email cannot be empty' })
+      user.email = mail
+    }
+
+    if (role !== undefined) {
+      if (!ALLOWED_ROLES.includes(role)) {
+        return res.status(400).json({ message: 'Invalid role' })
+      }
+      user.role = role
+    }
 
     if (password) {
+      if (!isValidPassword(password)) {
+        return res.status(400).json({ message: 'Password must be 8-72 characters' })
+      }
       user.password_hash = await hashPassword(password)
     }
 
@@ -97,7 +115,7 @@ exports.updateUser = async (req, res) => {
       user: { id: user.id, username: user.username, email: user.email, role: user.role },
     })
   } catch (error) {
-    res.status(500).json({ message: 'ERROR UPDATING USER: ' + error.message })
+    res.status(500).json({ message: 'ERROR UPDATING USER: ' + error.message });
   }
 };
 
