@@ -1,5 +1,6 @@
 const sequelize = require('../models/index');
-const {hashPassword, isValidPassword} = require('../utils/password')
+const {hashPassword} = require('../utils/password');
+const {issueAndSendToken} = require('../utils/resetTokens');
 const User = require('../models/userModel');
 const Loan = require('../models/loanModel');
 const ALLOWED_ROLES = ['user', 'admin', 'root'];
@@ -45,26 +46,43 @@ exports.findUsersLoans = async (req, res) => {
 
 exports.createUser = async (req, res) => {
   try {
-    const { username, email, password, role } = req.body;
+    const { username, email, role } = req.body;
 
-    if (!username || !email || !password) {
-      return res.status(400).json({ message: 'Username, email and password are required' });
+    if (!username || !email ) {
+      return res.status(400).json({ message: 'Username and email are required' });
     }
-    if (!isValidPassword(password)) {
-      return res.status(400).json({ message: 'Password must be 8-72 characters' });
-    }
+    // if (!isValidPassword(password)) {
+    //   return res.status(400).json({ message: 'Password must be 8-72 characters' });
+    // }
 
     const user = await User.create({
-      username,
-      email: email.trim().toLowerCase(),
-      password_hash: await hashPassword(password),
+      username: String(username).trim(),
+      email: String(email).trim().toLowerCase(),
+      // Random value nobody knows, so the account can't be logged into
+      // until the user sets a real password through the emailed link
+      password_hash: await hashPassword(crypto.randomBytes(32).toString('hex')),
       role: role || 'user',
-    });
+    })
+
+    // res.status(201).json({
+    //   message: 'User created',
+    //   user: { id: user.id, username: user.username, email: user.email, role: user.role },
+    // })
+
+    let emailSent = true
+    try {
+      await issueAndSendToken(user, 24 * 60 * 60 * 1000) // invite valid for 48h
+    } catch (err) {
+      emailSent = false
+      console.error('INVITE EMAIL ERROR:', err)
+    }
 
     res.status(201).json({
-      message: 'User created',
+      message: emailSent
+        ? 'User created, invitation email sent'
+        : 'User created, but the email could not be sent',
       user: { id: user.id, username: user.username, email: user.email, role: user.role },
-    });
+    })
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return res.status(409).json({ message: 'Username or email already exists' });
@@ -73,25 +91,35 @@ exports.createUser = async (req, res) => {
     res.status(500).json({ message: 'Creating user failed' });
   }
 };
+
 exports.updateUser = async (req, res) => {
   try {
     const id = req.params.id
-    const { username, email, password, role } = req.body
+    const { username, email, role } = req.body
 
     const user = await User.findByPk(id)
     if (!user) {
-      return res.status(404).json({ message: 'User not found :D' })
+      return res.status(404).json({ message: 'User not found :D' });
     }
 
     if (username !== undefined) {
       const name = String(username).trim()
-      if (!name) return res.status(400).json({ message: 'Username cannot be empty' })
+      if (!name) return res.status(400).json({ message: 'Username cannot be empty' });
       user.username = name
     }
+
+    if (typeof username !== 'string') {
+      return res.status(400).json({message: 'User name must be a string'});
+    }
+
     if (email !== undefined) {
       const mail = String(email).trim().toLowerCase()
-      if (!mail) return res.status(400).json({ message: 'Email cannot be empty' })
+      if (!mail) return res.status(400).json({ message: 'Email cannot be empty' });
       user.email = mail
+    }
+
+    if (typeof email !== 'string' || !email.includes('@')) {
+      return res.status(400).json({message: 'Email must be a string and include @-mark'});
     }
 
     if (role !== undefined) {
@@ -101,12 +129,12 @@ exports.updateUser = async (req, res) => {
       user.role = role
     }
 
-    if (password) {
-      if (!isValidPassword(password)) {
-        return res.status(400).json({ message: 'Password must be 8-72 characters' })
-      }
-      user.password_hash = await hashPassword(password)
-    }
+    // if (password) {
+    //   if (!isValidPassword(password)) {
+    //     return res.status(400).json({ message: 'Password must be 8-72 characters' })
+    //   }
+    //   user.password_hash = await hashPassword(password)
+    // }
 
     await user.save()
     
