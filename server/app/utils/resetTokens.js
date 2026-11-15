@@ -1,7 +1,7 @@
 // Sending reset tokens to users that have forgotten their password
 
 const crypto = require('crypto')
-const { PasswordResetToken } = require('../models/passwordResetToken')
+const PasswordResetToken  = require('../models/passwordResetToken')
 const { sendPasswordResetEmail } = require('../mailer')
 
 const sha256 = (v) => crypto.createHash('sha256').update(v).digest('hex')
@@ -13,11 +13,11 @@ exports.issueAndSendToken = async (user, ttlMs = 60 * 60 * 1000) => {
 
   await PasswordResetToken.update(
     { usedAt: new Date() },
-    { where: { userId: user.id, usedAt: null } }
+    { where: { user_id: user.id, usedAt: null } }
   )
 
   await PasswordResetToken.create({
-    userId: user.id,
+    user_id: user.id,
     tokenHash: sha256(token),
     expiresAt: new Date(Date.now() + ttlMs),
   })

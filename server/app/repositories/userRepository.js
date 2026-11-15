@@ -4,6 +4,8 @@ const {issueAndSendToken} = require('../utils/resetTokens');
 const User = require('../models/userModel');
 const Loan = require('../models/loanModel');
 const ALLOWED_ROLES = ['user', 'admin', 'root'];
+const crypto = require('crypto')
+
 
 exports.findAllUsers = async (req, res) => {
    try{
@@ -64,14 +66,23 @@ exports.createUser = async (req, res) => {
       role: role || 'user',
     })
 
+    res.status(201).json({
+    message: 'User created, invitation email is being sent',
+    user: { id: user.id, username: user.username, email: user.email, role: user.role },
+  })
+
+  // after responding, fire and log failures
+  issueAndSendToken(user, 48 * 60 * 60 * 1000)
+    .catch((err) => console.error('INVITE EMAIL ERROR:', err))
+
     // res.status(201).json({
     //   message: 'User created',
     //   user: { id: user.id, username: user.username, email: user.email, role: user.role },
     // })
-
+ /*
     let emailSent = true
     try {
-      await issueAndSendToken(user, 24 * 60 * 60 * 1000) // invite valid for 48h
+      await issueAndSendToken(user, 24 * 60 * 60 * 1000) // invite valid for 24h
     } catch (err) {
       emailSent = false
       console.error('INVITE EMAIL ERROR:', err)
@@ -83,6 +94,7 @@ exports.createUser = async (req, res) => {
         : 'User created, but the email could not be sent',
       user: { id: user.id, username: user.username, email: user.email, role: user.role },
     })
+*/
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return res.status(409).json({ message: 'Username or email already exists' });
