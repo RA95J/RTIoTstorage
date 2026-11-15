@@ -7,8 +7,7 @@ const router = express.Router();
 
 const resetLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100,
-  standardHeaders: true,
+  limit: 100,         // <-- saadä sopivaksi sen mukaan montako kertaa salasanaa saa vaihtaa 15 minuutissa
   legacyHeaders: false,
 })
 
