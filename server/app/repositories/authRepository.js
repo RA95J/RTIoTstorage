@@ -1,6 +1,6 @@
 
 const {Op} = require('sequelize');
-const {sequelize} = require('../models/index');
+const sequelize = require('../models/index');
 const {User, PasswordResetToken} = require('../models/associations');
 const { verifyPassword, hashPassword , isValidPassword} = require('../utils/password');
 const {sha256, issueAndSendToken} = require('../utils/resetTokens');
@@ -38,7 +38,7 @@ exports.setPassword = async (req, res) => {
       })
       if (!record) return false
 
-      const user = await User.findByPk(record.userId, { transaction: t })
+      const user = await User.findByPk(record.user_id, { transaction: t })
       if (!user) return false
 
       user.password_hash = await hashPassword(password)
@@ -46,7 +46,7 @@ exports.setPassword = async (req, res) => {
 
       await PasswordResetToken.update(
         { usedAt: new Date() },
-        { where: { userId: user.id, usedAt: null }, transaction: t }
+        { where: { user_id: user.id, usedAt: null }, transaction: t }
       )
       return true
     })
