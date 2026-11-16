@@ -148,15 +148,16 @@
   padding: 0.4rem 0.8rem;
   border-radius: var(--radius);
   cursor: pointer;
-  border: 1px solid #fca5a5;
-  background-color: var(--danger-bg);
-  color: var(--danger-text);
-  transition: background-color 0.2s, border-color 0.2s;
+  border: 1px solid #f87171;
+  background-color: #fee2e2;
+  color: #b91c1c;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 .btn-danger:hover:not(:disabled),
 .danger-button:hover:not(:disabled) {
-  background-color: #fee2e2;
-  border-color: var(--danger);
+  background-color: #fecaca;
+  border-color: #dc2626;
+  color: #991b1b;
 }
 
 .btn-sm {

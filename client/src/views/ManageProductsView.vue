@@ -60,6 +60,18 @@ const loadProducts = async () => {
   products.value = res.data
 }
 
+// Päivittää listan tallennuksen/poiston jälkeen. Palauttaa false, jos päivitys epäonnistui
+// (ei heitä virhettä), jolloin onnistunutta toimintoa ei raportoida virheeksi.
+const refreshProducts = async () => {
+  try {
+    await loadProducts()
+    return true
+  } catch (error) {
+    logError('Refreshing products failed', error)
+    return false
+  }
+}
+
 const loadCategories = async () => {
   const res = await api.get('/categories')
   categories.value = res.data
@@ -180,9 +192,14 @@ const saveProduct = async () => {
       await api.post('/products', payload)
     }
 
-    await loadProducts()
+    // Tallennus onnistui. Jos listan päivitys epäonnistuu, siitä kerrotaan erikseen
+    const refreshed = await refreshProducts()
     resetForm()
-    showToast(wasEditing ? 'Product updated successfully' : 'Product added')
+    if (refreshed) {
+      showToast(wasEditing ? 'Product updated successfully' : 'Product added')
+    } else {
+      showToast('The product was saved, but the list could not be refreshed. Please reload the page.', 'error')
+    }
   } catch (error) {
     logError('Saving product failed', error)
     fieldErrors.value = getFieldErrors(error)
@@ -270,10 +287,14 @@ const deleteProduct = async (product) => {
 
   try {
     await api.delete(`/products/${product.id}`)
-    await loadProducts()
+    const refreshed = await refreshProducts()
 
     if (form.value.id === product.id) resetForm()
-    showToast('Product deleted')
+    if (refreshed) {
+      showToast('Product deleted')
+    } else {
+      showToast('The product was deleted, but the list could not be refreshed. Please reload the page.', 'error')
+    }
   } catch (error) {
     logError('Deleting product failed', error)
     showToast(getErrorMessage(error, 'Could not delete the product'), 'error')

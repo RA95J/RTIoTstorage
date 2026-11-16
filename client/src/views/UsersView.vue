@@ -109,10 +109,23 @@ const deleteUser = async (id) => {
     await api.delete(`users/${id}`)
     fetchUsers()
   } catch (err) {
-    console.error('Error deleting user:', err)
-    error.value = err.response?.data?.message || 'Failed to delete user.'
+    const serverMessage = err.response?.data?.message || ''
+
+    // Tarkistetaan onko syynä lainat (vierasavain), jolloin ei tulosteta konsoliin virhettä
+    if (
+      err.response?.status === 400 ||
+      serverMessage.includes('foreign key constraint') ||
+      serverMessage.includes('fk_loan_user1')
+    ) {
+      error.value = 'User cannot be deleted because they have active or past loans.'
+      // Tai suomeksi: 'Käyttäjää ei voi poistaa, koska sillä on lainoja.'
+    } else {
+      console.error('Error deleting user:', err)
+      error.value = serverMessage || 'Failed to delete user.'
+    }
   }
 }
+
 
 const resetForm = () => {
   isEditing.value = false
@@ -313,5 +326,16 @@ onMounted(async () => {
 .form-box input.invalid,
 .form-box select.invalid {
   border-color: #dc2626;
+}
+.error {
+  background-color: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #dc2626;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius, 6px);
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
 }
 </style>

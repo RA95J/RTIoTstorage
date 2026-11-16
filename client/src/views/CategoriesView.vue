@@ -10,8 +10,22 @@ const name = ref('')
 const parentId = ref(null)
 const errors = ref({})
 const nameEl = ref(null)
+const productCounts = ref(new Map())
 
 const byName = (a, b) => a.name.localeCompare(b.name)
+
+const notify = (text) => {
+  message.value = text
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const apiMessage = (data) =>
+  typeof data?.error === 'string' ? data.error : data?.error?.message
+
+const describeError = (error) =>
+  error instanceof TypeError
+    ? 'Cannot reach the server. Check your internet connection and try again.'
+    : error.message
 
 const loadCategories = async () => {
   try {
@@ -22,7 +36,28 @@ const loadCategories = async () => {
   }
 }
 
-onMounted(loadCategories)
+const loadProducts = async () => {
+  try {
+    const res = await fetch('/api/products')
+    if (!res.ok) throw new Error('Loading products failed')
+    const list = await res.json()
+
+    const counts = new Map()
+    for (const p of list) {
+      const id = Number(p.category_id)
+      counts.set(id, (counts.get(id) || 0) + 1)
+    }
+    productCounts.value = counts
+  } catch (error) {
+    // The backend still refuses to delete a category that is in use
+    productCounts.value = new Map()
+  }
+}
+
+onMounted(() => {
+  loadCategories()
+  loadProducts()
+})
 
 /* Tree helpers */
 const byId = computed(() => new Map(categories.value.map((c) => [c.id, c])))
@@ -38,6 +73,10 @@ const kids = computed(() => {
 
 const descendants = (id) =>
   (kids.value.get(id) || []).flatMap((c) => [c.id, ...descendants(c.id)])
+
+// Products that use this category or any of its subcategories
+const productsUsing = (id) =>
+  [id, ...descendants(id)].reduce((sum, cid) => sum + (productCounts.value.get(Number(cid)) || 0), 0)
 
 const pathOf = (id) => {
   const c = byId.value.get(id)
@@ -129,11 +168,12 @@ const saveCategory = async () => {
       body: JSON.stringify(payload)
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      if (data.fields) errors.value = data.fields
-      throw new Error(data.error || 'Save failed')
+      const fields = data.fields ?? data.error?.fields
+      if (fields) errors.value = fields
+      throw new Error(apiMessage(data) || 'Save failed')
     }
 
     await loadCategories()
@@ -142,7 +182,7 @@ const saveCategory = async () => {
     message.value = `"${payload.name}" ${id ? 'updated' : 'added'}`
     resetForm()
   } catch (error) {
-    message.value = error.message
+    message.value = describeError(error)
   }
 }
 
@@ -161,6 +201,16 @@ const addSub = (category) => {
 }
 
 const deleteCategory = async (category) => {
+  const used = productsUsing(category.id)
+  if (used > 0) {
+    notify(
+      `Category "${category.name}" cannot be deleted because it is in use by ${used} product${used === 1 ? '' : 's'}.`,
+      'danger' // tai 'danger' riippuen toteutuksesta
+    )
+    return
+  }
+
+
   const n = descendants(category.id).length
   const extra = n ? ` It has ${n} subcategories.` : ''
   if (!confirm(`Delete "${category.name}"?${extra}`)) return
@@ -170,15 +220,22 @@ const deleteCategory = async (category) => {
       method: 'DELETE'
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
 
-    if (!res.ok) throw new Error(data.error || 'Delete failed')
+    if (!res.ok) {
+      // The list may have been out of date (someone just used the category)
+      if (res.status === 409) {
+        await loadProducts()
+        throw new Error(`Category "${category.name}" cannot be deleted because it is in use.`)
+      }
+      throw new Error(apiMessage(data) || 'Delete failed')
+    }
 
     await loadCategories()
     if (editingId.value === category.id) resetForm()
     message.value = `"${category.name}" deleted`
   } catch (error) {
-    message.value = error.message
+    notify(describeError(error))
   }
 }
 </script>
@@ -193,7 +250,7 @@ const deleteCategory = async (category) => {
       <span class="count-badge">{{ categories.length }} categories</span>
     </header>
 
-    <p v-if="message" class="notice">{{ message }}</p>
+    <p v-if="message" class="notice" role="status">{{ message }}</p>
 
     <form class="shelf-form" novalidate @submit.prevent="saveCategory">
       <div class="field-group">
