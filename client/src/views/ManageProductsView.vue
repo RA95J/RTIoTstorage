@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import api from '../api'
 import { productSchema } from '../validators/productSchema'
+import { getErrorMessage, getFieldErrors, logError } from '../errorMessages'
 
 const shelves = ref([])
 const products = ref([])
@@ -45,7 +46,8 @@ let toastTimer = null
 const showToast = (text, type = 'success') => {
   toast.value = { visible: true, text, type }
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (toast.value.visible = false), 3500)
+  // Virheviesti saa näkyä pidempään, jotta syyn ehtii lukea
+  toastTimer = setTimeout(() => (toast.value.visible = false), type === 'error' ? 7000 : 3500)
 }
 
 const loadShelves = async () => {
@@ -144,7 +146,12 @@ const clearFilters = () => {
 }
 
 onMounted(async () => {
-  await Promise.all([loadShelves(), loadProducts(), loadCategories()])
+  try {
+    await Promise.all([loadShelves(), loadProducts(), loadCategories()])
+  } catch (error) {
+    logError('Loading data failed', error)
+    showToast(getErrorMessage(error, 'Could not load the data'), 'error')
+  }
 })
 
 onBeforeUnmount(() => clearTimeout(toastTimer))
@@ -177,8 +184,12 @@ const saveProduct = async () => {
     resetForm()
     showToast(wasEditing ? 'Product updated successfully' : 'Product added')
   } catch (error) {
-    console.error('Saving product failed', error)
-    showToast(wasEditing ? 'Product update failed' : 'Product creation failed', 'error')
+    logError('Saving product failed', error)
+    fieldErrors.value = getFieldErrors(error)
+    showToast(
+      getErrorMessage(error, wasEditing ? 'Could not update the product' : 'Could not add the product'),
+      'error'
+    )
   } finally {
     saving.value = false
   }
@@ -225,18 +236,50 @@ const copyProduct = async (product) => {
   nameInput?.select()
 }
 
-const deleteProduct = async (id) => {
+// Edit-lomakkeelta: käyttää lomakkeen nykyisiä arvoja pohjana uudelle tuotteelle.
+// Tallentamattomat muutokset säilyvät, id tyhjennetään, joten tallennus luo uuden tuotteen.
+const cloneFromForm = async () => {
+  templateSource.value = form.value.name
+  form.value = { ...form.value, id: null }
+  isEditing.value = false
+  fieldErrors.value = {}
+  showToast('Product cloned. Change the details and press "Add product".')
+
+  await nextTick()
+  const nameInput = document.getElementById('name')
+  nameInput?.focus()
+  nameInput?.select()
+}
+
+const loanText = (count) => `${count} loan${Number(count) === 1 ? '' : 's'}`
+
+// Backend palauttaa jokaiselle tuotteelle loanCount-kentän (lainarivien määrä)
+const isLinkedToLoans = (product) => Number(product.loanCount) > 0
+
+const deleteProduct = async (product) => {
+  // Estetään pyyntö etukäteen, jolloin selaimen konsoliin ei tule virhettä
+  if (isLinkedToLoans(product)) {
+    showToast(
+      `"${product.name}" is linked to ${loanText(product.loanCount)} and cannot be deleted.`,
+      'error'
+    )
+    return
+  }
+
   if (!window.confirm('Are you sure you want to delete this product?')) return
 
   try {
-    await api.delete(`/products/${id}`)
+    await api.delete(`/products/${product.id}`)
     await loadProducts()
 
-    if (form.value.id === id) resetForm()
+    if (form.value.id === product.id) resetForm()
     showToast('Product deleted')
   } catch (error) {
-    console.error('Deleting product failed', error)
-    showToast('Product deletion failed', 'error')
+    logError('Deleting product failed', error)
+    showToast(getErrorMessage(error, 'Could not delete the product'), 'error')
+
+    // Lista oli ehkä vanhentunut (joku ehti luoda lainan): päivitetään se
+    if (error?.response?.status === 409) loadProducts().catch(() => {})
   }
 }
 
@@ -345,6 +388,17 @@ const getShelfLabel = (product) => {
           </button>
 
           <button
+            v-if="isEditing"
+            type="button"
+            class="btn btn-secondary"
+            title="Create a new product using the current values as a template"
+            :disabled="saving"
+            @click="cloneFromForm"
+          >
+            Clone
+          </button>
+
+          <button
             v-if="isEditing || templateSource"
             type="button"
             class="btn btn-secondary"
@@ -442,14 +496,19 @@ const getShelfLabel = (product) => {
                   <button type="button" class="btn btn-secondary btn-sm" @click="editProduct(product)">Edit</button>
                   <button
                     type="button"
-                    class="btn btn-secondary btn-sm"
-                    title="Create a new product using this one as a template"
-                    @click="copyProduct(product)"
+                    class="btn btn-danger btn-sm"
+                    :disabled="isLinkedToLoans(product)"
+                    :title="isLinkedToLoans(product)
+                      ? `Linked to ${loanText(product.loanCount)}, cannot be deleted`
+                      : 'Delete product'"
+                    @click="deleteProduct(product)"
                   >
-                    Copy
+                    Delete
                   </button>
-                  <button type="button" class="btn btn-danger btn-sm" @click="deleteProduct(product.id)">Delete</button>
                 </div>
+                <small v-if="isLinkedToLoans(product)" class="muted">
+                  Linked to {{ loanText(product.loanCount) }}
+                </small>
               </td>
             </tr>
 
