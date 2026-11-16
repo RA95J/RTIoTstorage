@@ -3,11 +3,28 @@ import { ref, onMounted } from 'vue'
 import { shelfSchema } from '../validators/shelfSchema'
 
 const shelves = ref([])
+const products = ref([])
 const message = ref('')
 const editingId = ref(null)
 const location = ref('')
 const shelfSpace = ref('')
 const errors = ref({})
+
+// Shows a notice at the top of the page (scrolls there so it is always seen)
+const notify = (text) => {
+  message.value = text
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// Safe message from the backend error response (never raw technical text)
+const apiMessage = (data) =>
+  typeof data?.error === 'string' ? data.error : data?.error?.message
+
+// Turns a thrown error into a user-friendly message
+const describeError = (error) =>
+  error instanceof TypeError
+    ? 'Cannot reach the server. Check your internet connection and try again.'
+    : error.message
 
 const loadShelves = async () => {
   try {
@@ -18,7 +35,41 @@ const loadShelves = async () => {
   }
 }
 
-onMounted(loadShelves)
+// Products are needed to tell which products use a shelf space.
+// If loading fails the old list is kept; the backend still refuses to delete a shelf that is in use.
+const loadProducts = async () => {
+  try {
+    const res = await fetch('/api/products')
+    if (!res.ok) throw new Error('Loading products failed')
+    products.value = await res.json()
+  } catch (error) {
+    // keep the previous list
+  }
+}
+
+onMounted(() => {
+  loadShelves()
+  loadProducts()
+})
+
+// Products that are placed on this shelf space
+const productsOnShelf = (shelfId) =>
+  products.value.filter((p) =>
+    p.ShelfProducts?.length
+      ? p.ShelfProducts.some((sp) => Number(sp.shelf_id) === Number(shelfId))
+      : Number(p.shelf_id) === Number(shelfId)
+  )
+
+const MAX_NAMES = 5
+
+const inUseMessage = (shelf, list) => {
+  const label = `${shelf.location} / ${shelf.shelf_space}`
+  if (!list.length) return `Shelf space "${label}" cannot be deleted because it is in use.`
+
+  const names = list.slice(0, MAX_NAMES).map((p) => p.name).join(', ')
+  const more = list.length > MAX_NAMES ? ` and ${list.length - MAX_NAMES} more` : ''
+  return `Shelf space "${label}" is in use by these products: ${names}${more}. Move or remove them first.`
+}
 
 const validate = () => {
   const result = shelfSchema.safeParse({
@@ -63,17 +114,18 @@ const saveShelf = async () => {
       body: JSON.stringify(payload)
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      if (data.fields) errors.value = data.fields // palvelimen kenttävirheet
-      throw new Error(data.error || 'Save failed')
+      const fields = data.fields ?? data.error?.fields
+      if (fields) errors.value = fields // palvelimen kenttävirheet
+      throw new Error(apiMessage(data) || 'Save failed')
     }
 
     await loadShelves()
     resetForm()
   } catch (error) {
-    message.value = error.message
+    message.value = describeError(error)
   }
 }
 
@@ -83,25 +135,40 @@ const editShelf = (shelf) => {
   shelfSpace.value = shelf.shelf_space
 }
 
-const deleteShelf = async (id) => {
+const deleteShelf = async (shelf) => {
+  // Refresh the product list first so the check below is up to date
+  await loadProducts()
+
+  // Block before sending anything, so no request fails and the console stays clean
+  const using = productsOnShelf(shelf.id)
+  if (using.length > 0) {
+    notify(inUseMessage(shelf, using))
+    return
+  }
+
   try {
-    const res = await fetch(`/api/shelves/${id}`, {
+    const res = await fetch(`/api/shelves/${shelf.id}`, {
       method: 'DELETE'
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
 
     if (!res.ok) {
-      throw new Error(data.error || 'Delete failed')
+      // Someone placed a product on the shelf after the check
+      if (res.status === 409) {
+        await loadProducts()
+        throw new Error(inUseMessage(shelf, productsOnShelf(shelf.id)))
+      }
+      throw new Error(apiMessage(data) || 'Delete failed')
     }
 
     await loadShelves()
 
-    if (editingId.value === id) {
+    if (editingId.value === shelf.id) {
       resetForm()
     }
   } catch (error) {
-    message.value = error.message
+    notify(describeError(error))
   }
 }
 </script>
@@ -116,7 +183,7 @@ const deleteShelf = async (id) => {
       <span class="count-badge">{{ shelves.length }} locations</span>
     </header>
 
-    <p v-if="message" class="notice">{{ message }}</p>
+    <p v-if="message" class="notice" role="status">{{ message }}</p>
 
     <form class="shelf-form" novalidate @submit.prevent="saveShelf">
       <div class="field-group">
@@ -160,7 +227,7 @@ const deleteShelf = async (id) => {
           <td>{{ shelf.shelf_space }}</td>
           <td class="actions">
             <button class="secondary-button" @click="editShelf(shelf)">Edit</button>
-            <button class="danger-button" @click="deleteShelf(shelf.id)">Delete</button>
+            <button class="danger-button" @click="deleteShelf(shelf)">Delete</button>
           </td>
         </tr>
       </tbody>

@@ -165,13 +165,21 @@ exports.deleteUser = async (req, res) => {
     const user = await User.findByPk(id);
 
     if (!user) {
-      return res.status(404).json({ message: 'User not found' })
+      return res.status(404).json({ message: 'User not found' });
     }
 
     await user.destroy();
     res.status(200).json({ message: 'User deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'ERROR DELETING USER: ' + error.message })
+    if (error.name === 'SequelizeForeignKeyConstraintError') {
+      return res.status(400).json({ 
+        message: 'User cannot be deleted because they have loans.' 
+      
+      });
+    }
+
+    console.error('Error deleting user:', error);
+    res.status(500).json({ message: 'Failed to delete user.' });
   }
 };
 
