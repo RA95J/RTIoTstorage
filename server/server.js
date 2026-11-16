@@ -187,6 +187,7 @@ const shelfProductRouter = require('./app/routes/shelfProduct.routes');
 const categoryRouter = require('./app/routes/category.routes');
 const loanRouter = require('./app/routes/loan.routes');
 const loanProductRouter = require('./app/routes/loanProduct.routes');
+const PasswordResetToken = require('./app/models/passwordResetToken');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
