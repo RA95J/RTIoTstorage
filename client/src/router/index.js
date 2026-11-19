@@ -6,12 +6,23 @@ import Products from '../views/ProductsView.vue'
 import Loans from '../views/LoansView.vue'
 import Shelves from '../views/ShelvesView.vue'
 import ManageProductsView from '../views/ManageProductsView.vue'
-import CategoriesView from '@/views/CategoriesView.vue'
+import CategoriesView from '../views/CategoriesView.vue'
+import ForgotPasswordView from '../views/ForgotPasswordView.vue'
+import ResetPasswordView from '../views/ResetPasswordView.vue'
 
 const routes = [
   {
     path: '/login',
     component: LoginView
+  },
+  {
+    path: '/forgot-password',
+    component: ForgotPasswordView
+
+  },
+  {
+    path: '/reset-password',
+    component: ResetPasswordView
   },
   {
     path: '/users',
@@ -62,19 +73,6 @@ const router = createRouter({
   history: createWebHistory(),
   routes
 })
-//Router guard below
-// router.beforeEach(async (to) => {
-//   if (!auth.loaded) await auth.fetchMe()       // no store call needed
-
-//   const user = auth.user
-//   const home = user?.role === 'user' ? '/products' : '/manage-products'
-
-//   if (to.path === '/login') return user ? home : true
-//   if (to.meta.requiresAuth && !user) return '/login'
-//   if (to.meta.roles && !to.meta.roles.includes(user.role)) return home
-
-//   return true
-// })
 
 router.beforeEach(async (to) => {
   if (!auth.loaded) await auth.fetchMe()
@@ -92,25 +90,5 @@ router.beforeEach(async (to) => {
 
   return true
 })
-
-// router.beforeEach((to, from, next) => {
-//   const user = JSON.parse(localStorage.getItem('user') || 'null')
-
-//   if (to.path === '/' && user) {
-//     if (user.role === 'admin') return next('/manage-products')
-//     if (user.role === 'user') return next('/products')
-//   }
-
-//   if (to.meta.requiresAuth && !user) {
-//     return next('/')
-//   }
-
-//   if (to.meta.roles && !to.meta.roles.includes(user.role)) {
-//     if (user?.role === 'admin') return next('/manage-products')
-//     if (user?.role === 'user') return next('/products')
-//   }
-
-//   next()
-// })
 
 export default router

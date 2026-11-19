@@ -2,24 +2,21 @@
 <!-- Landing page for the emailed link: /reset-password?token=... -->
 <script setup>
 import api from '../api' // <- change to wherever your axios instance lives
-
+import {ref, onMounted, computed} from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 // Change these to match your app's routes
 const FORGOT_ROUTE = '/forgot-password'
 const LOGIN_ROUTE = '/login'
 
 const route = useRoute()
+const router = useRouter()
 
-// Keep the emailed token from leaking through the Referer header
-useHead({
-  title: 'Choose a new password',
-  meta: [{ name: 'referrer', content: 'no-referrer' }],
-})
-
+// 1. Read the token from /reset-password?token=...
 const token = ref(typeof route.query.token === 'string' ? route.query.token : '')
 
-// Remove the token from the address bar / history once captured
+// 2. Remove it from the address bar once it's saved in the ref
 onMounted(() => {
-  if (token.value) window.history.replaceState({}, '', window.location.pathname)
+  if (token.value) router.replace({ path: route.path, query: {} })
 })
 
 const password = ref('')
@@ -86,7 +83,7 @@ async function submit() {
         </div>
         <h1 id="bling-title">Password updated</h1>
         <p class="bling-intro" role="status">{{ message }}</p>
-        <NuxtLink class="bling-button" :to="LOGIN_ROUTE">Go to log in</NuxtLink>
+        <router-link  class="bling-button" :to="LOGIN_ROUTE">Go to log in</router-link>
       </div>
 
       <!-- No token in the URL -->
@@ -103,7 +100,7 @@ async function submit() {
         <p class="bling-intro">
           The reset link is missing or incomplete. Request a new one and use the link from your latest email.
         </p>
-        <NuxtLink class="bling-button" :to="FORGOT_ROUTE">Request a new link</NuxtLink>
+        <router-link class="bling-button" :to="FORGOT_ROUTE">Request a new link</router-link>
       </div>
 
       <!-- Form -->
@@ -173,7 +170,7 @@ async function submit() {
 
           <p v-if="status === 'error'" class="bling-error" role="alert">
             {{ message }}
-            <NuxtLink :to="FORGOT_ROUTE">Request a new link</NuxtLink>
+            <router-link :to="FORGOT_ROUTE">Request a new link</router-link>
           </p>
         </form>
       </template>

@@ -58,6 +58,7 @@ const login = async () => {
       <button type="submit" :disabled="loading">
         {{ loading ? 'Logging in...' : 'Login' }}
       </button>
+      <router-link to="/forgot-password"> Did you forget your password?</router-link>
     </form>
   </div>
 </template>
