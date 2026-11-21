@@ -16,7 +16,7 @@ const transporter = nodemailer.createTransport({
 })
 
 exports.sendPasswordResetEmail = async (to, token) => {
-  const link = `${process.env.APP_URL}/set-password?token=${token}`
+  const link = `${process.env.APP_URL}/reset-password?token=${token}`
 
   await transporter.sendMail({
     from: `"RTIoTLabs" <${process.env.GMAIL_USER}>`,
