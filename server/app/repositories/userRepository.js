@@ -1,5 +1,5 @@
 const sequelize = require('../models/index');
-const {hashPassword} = require('../utils/password');
+const {hashPassword, isValidPassword} = require('../utils/password');
 const {issueAndSendToken} = require('../utils/resetTokens');
 const User = require('../models/userModel');
 const Loan = require('../models/loanModel');
@@ -107,7 +107,7 @@ exports.createUser = async (req, res) => {
 exports.updateUser = async (req, res) => {
   try {
     const id = req.params.id
-    const { username, email, role } = req.body
+    const { username, email, role, password } = req.body
 
     const user = await User.findByPk(id)
     if (!user) {
@@ -141,12 +141,12 @@ exports.updateUser = async (req, res) => {
       user.role = role
     }
 
-    // if (password) {
-    //   if (!isValidPassword(password)) {
-    //     return res.status(400).json({ message: 'Password must be 8-72 characters' })
-    //   }
-    //   user.password_hash = await hashPassword(password)
-    // }
+    if (password) {
+      if (!isValidPassword(password)) {
+        return res.status(400).json({ message: 'Password must be 8-72 characters' })
+      }
+      user.password_hash = await hashPassword(password)
+    }
 
     await user.save()
     
