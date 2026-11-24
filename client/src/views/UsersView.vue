@@ -30,6 +30,7 @@ const form = ref({
   username: '',
   email: '',
   password: '',
+  repeatPassword: '',
   role: 'user'
 })
 
@@ -136,7 +137,26 @@ const resetForm = () => {
     username: '',
     email: '',
     password: '',
+    repeatPassword: '',
     role: 'user'
+  }
+}
+
+const validateRepeat = (value) => {
+  fieldErrors.value.repeatPassword =
+    !value                ? 'Please repeat your password.' :
+    value !== form.value.password ? 'Passwords do not match.' :
+    ''
+}
+
+const submit = () => {
+  fieldErrors.value = {}            // clear old errors first
+  if (isEditing.value) {
+    validateRepeat(form.value.repeatPassword)
+    if (fieldErrors.value.repeatPassword) return
+    updateUser()
+  } else {
+    createUser()
   }
 }
 
@@ -160,7 +180,7 @@ onMounted(async () => {
     <div class="form-box">
       <h2>{{ isEditing ? 'Edit User' : 'Add User' }}</h2>
 
-      <form @submit.prevent="isEditing ? updateUser() : createUser()">
+      <form @submit.prevent="submit">
         <div class="form-group">
           <label for="username">Username</label>
           <input id="username" v-model="form.username" type="text"
@@ -175,11 +195,20 @@ onMounted(async () => {
           <p v-if="fieldErrors.email" class="field-error">{{ fieldErrors.email }}</p>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" v-show="isEditing">
           <label for="password">Password</label>
           <input id="password" v-model="form.password" type="password"
                 :class="{ invalid: fieldErrors.password }" />
           <p v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password }}</p>
+        </div>
+
+        <div class="form-group" v-show="isEditing">
+          <label for="repeatPassword">Repeat password</label>
+          <input id="repeatPassword" v-model="form.repeatPassword" type="password"
+                :class="{ invalid: fieldErrors.repeatPassword }" />
+          <p v-if="fieldErrors.repeatPassword" class="field-error">
+            {{ fieldErrors.repeatPassword }}
+          </p>
         </div>
 
         <div class="form-group">
