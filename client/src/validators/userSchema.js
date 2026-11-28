@@ -9,7 +9,7 @@ const passwordRules = z.string()
   .regex(/\d/, 'Password must contain at least one number')
   .regex(/[!@#$%^&*(),.?":{}|<>]/, 'Password must contain at least one special character')
 
-// When editing, an empty password means "keep the current password"
+// When editing, an empty password means "keep the current password" yeah baby
 export const buildUserSchema = (editing = false) =>
   z.object({
     username: z.string()
