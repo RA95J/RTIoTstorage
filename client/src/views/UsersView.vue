@@ -143,14 +143,18 @@ const resetForm = () => {
 }
 
 const validateRepeat = (value) => {
+  const password = form.value.password
+
   fieldErrors.value.repeatPassword =
+    !password && !value   ? '' :                           // ei salasanaa, ei virhettä
     !value                ? 'Please repeat your password.' :
-    value !== form.value.password ? 'Passwords do not match.' :
+    value !== password    ? 'Passwords do not match.' :
     ''
 }
 
 const submit = () => {
   fieldErrors.value = {}            // clear old errors first
+  console.log(fieldErrors)
   if (isEditing.value) {
     validateRepeat(form.value.repeatPassword)
     if (fieldErrors.value.repeatPassword) return

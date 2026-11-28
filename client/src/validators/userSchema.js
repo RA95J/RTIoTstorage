@@ -9,7 +9,7 @@ const passwordRules = z.string()
   .regex(/\d/, 'Password must contain at least one number')
   .regex(/[!@#$%^&*(),.?":{}|<>]/, 'Password must contain at least one special character')
 
-// When editing, an empty password means "keep the current password"
+// When editing, an empty password means "keep the current password" yeah baby
 export const buildUserSchema = (editing = false) =>
   z.object({
     username: z.string()
@@ -24,9 +24,7 @@ export const buildUserSchema = (editing = false) =>
       .max(254, 'Email can be at most 254 characters')
       .email('Enter a valid email address'),
 
-    password: editing
-      ? z.union([z.literal(''), passwordRules])
-      : z.string().min(1, 'Password is required').pipe(passwordRules),
+    password: z.union([z.literal(''), passwordRules]),
 
     role: z.enum(ROLES, { message: 'Select a valid role' })
   })
