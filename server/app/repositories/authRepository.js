@@ -48,6 +48,13 @@ exports.setPassword = async (req, res) => {
         { usedAt: new Date() },
         { where: { user_id: user.id, usedAt: null }, transaction: t }
       )
+
+            // NEW: log this user out everywhere (id lives in the JSON inside `data`)
+      await sequelize.query(
+        "DELETE FROM sessions WHERE JSON_UNQUOTE(JSON_EXTRACT(data, '$.userId')) = :id",
+        { replacements: { id: user.id }, transaction: t }
+      )
+
       return true
     })
 
