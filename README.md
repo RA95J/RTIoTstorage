@@ -23,6 +23,7 @@ Server directory – server/.env
 
 Create a .env file inside the server directory:
 
+```env
 DB_HOST=
 DB_USER=
 DB_PASSWORD=
@@ -32,6 +33,7 @@ SESSION_SECRET=
 GMAIL_USER=
 GMAIL_APP_PASSWORD=
 APP_URL=http://localhost:5173
+```
 
 # Application Setup Guide
 
