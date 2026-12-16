@@ -19,6 +19,20 @@ Here is a sort version how to start this project.
 7. Enter to the CLI: nodemon server.js
 8. Go to client side: cd client , then enter: npm run dev
 
+Server directory – server/.env
+
+Create a .env file inside the server directory:
+
+DB_HOST=localhost
+DB_USER=iot_user
+DB_PASSWORD=
+DB_NAME=iot_varasto
+PORT=8080
+SESSION_SECRET=
+GMAIL_USER=
+GMAIL_APP_PASSWORD=
+APP_URL=http://localhost:5173
+
 # Application Setup Guide
 
 ## 1. Install Docker
