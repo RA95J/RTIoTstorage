@@ -23,10 +23,10 @@ Server directory – server/.env
 
 Create a .env file inside the server directory:
 
-DB_HOST=localhost
-DB_USER=iot_user
+DB_HOST=
+DB_USER=
 DB_PASSWORD=
-DB_NAME=iot_varasto
+DB_NAME=
 PORT=8080
 SESSION_SECRET=
 GMAIL_USER=
